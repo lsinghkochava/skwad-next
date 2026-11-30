@@ -307,4 +307,84 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertTrue(orchestrator.quests[0].isParked(orchestrator.quests[0].tickets[0]))
         XCTAssertThrowsError(try orchestrator.approve(quest.id), "review needs every ticket done")
     }
+
+    // MARK: - Review
+
+    private func questInReview() throws -> (quest: Quest, lead: UUID, apiWorker: UUID) {
+        let (quest, leadId, a, b, c) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        git.commit("a1", in: worktreePath("/src/api"))
+        try orchestrator.completeTicket(agentId: apiWorker, ticketId: a.id, summary: "A", changes: "", tests: "")
+        git.commit("b1", in: worktreePath("/src/api"))
+        try orchestrator.completeTicket(agentId: apiWorker, ticketId: b.id, summary: "B", changes: "", tests: "")
+        let webWorker = host.added.last!.id
+        git.commit("c1", in: worktreePath("/src/web"))
+        try orchestrator.completeTicket(agentId: webWorker, ticketId: c.id, summary: "C", changes: "", tests: "")
+        try orchestrator.approve(quest.id)
+        return (quest, leadId, apiWorker)
+    }
+
+    func testContinuingToReviewBriefsTheLeadWhoAloneReportsFindingsInQuestRepositories() throws {
+        let (_, leadId, apiWorker) = try questInReview()
+        XCTAssertEqual(orchestrator.quests[0].stage, .review)
+        XCTAssertTrue(host.injected.last { $0.agentId == leadId }?.text.contains("Stage: Review") ?? false)
+
+        XCTAssertThrowsError(try orchestrator.reportFinding(agentId: apiWorker, priority: .p1, title: "x", body: "", repositoryPath: "/src/api", file: nil, line: nil)) {
+            XCTAssertEqual($0 as? QuestToolError, .notLead)
+        }
+        XCTAssertThrowsError(try orchestrator.reportFinding(agentId: leadId, priority: .p1, title: "x", body: "", repositoryPath: "/elsewhere", file: nil, line: nil))
+        let finding = try orchestrator.reportFinding(agentId: leadId, priority: .p0, title: "Formula injection", body: "Escape =", repositoryPath: "/src/api", file: "export.go", line: 42)
+        XCTAssertEqual(finding.state, .open)
+        XCTAssertTrue(finding.selected)
+    }
+
+    func testFixingSelectedFindingsUsesTheRepoWorkerAndNeedsCommitsWhileUnselectedOnesAreSkipped() throws {
+        let (quest, leadId, apiWorker) = try questInReview()
+        let apiFinding = try orchestrator.reportFinding(agentId: leadId, priority: .p0, title: "Escape formulas", body: "", repositoryPath: "/src/api", file: "export.go", line: 42)
+        let webFinding = try orchestrator.reportFinding(agentId: leadId, priority: .p3, title: "Rename label", body: "", repositoryPath: "/src/web", file: nil, line: nil)
+        orchestrator.setFindingSelected(quest.id, findingId: webFinding.id, selected: false)
+
+        orchestrator.fixSelectedFindings(quest.id)
+
+        var findings = orchestrator.quests[0].findings
+        XCTAssertEqual(findings.first { $0.id == apiFinding.id }?.state, .fixing)
+        XCTAssertEqual(findings.first { $0.id == apiFinding.id }?.assignedAgentId, apiWorker)
+        XCTAssertEqual(findings.first { $0.id == webFinding.id }?.state, .skipped)
+        XCTAssertTrue(host.injected.last?.text.contains("findingId \(apiFinding.id)") ?? false)
+        XCTAssertTrue(host.injected.last?.text.contains("export.go:42") ?? false)
+        XCTAssertFalse(orchestrator.quests[0].isReady(.review), "review waits while a fix is in progress")
+
+        XCTAssertThrowsError(try orchestrator.markFindingFixed(agentId: apiWorker, findingId: apiFinding.id, evidence: "done")) {
+            XCTAssertEqual($0 as? QuestToolError, .noNewCommits)
+        }
+        git.commit("fix1", in: worktreePath("/src/api"))
+        try orchestrator.markFindingFixed(agentId: apiWorker, findingId: apiFinding.id, evidence: "escaped; tests pass")
+        findings = orchestrator.quests[0].findings
+        XCTAssertEqual(findings.first { $0.id == apiFinding.id }?.state, .fixed)
+        XCTAssertEqual(findings.first { $0.id == apiFinding.id }?.evidence, "escaped; tests pass")
+    }
+
+    func testAFixLeftUnfinishedWhenTheWorkerStopsGoesBackToOpen() throws {
+        let (quest, leadId, apiWorker) = try questInReview()
+        let finding = try orchestrator.reportFinding(agentId: leadId, priority: .p1, title: "Bug", body: "", repositoryPath: "/src/api", file: nil, line: nil)
+        orchestrator.fixSelectedFindings(quest.id)
+        orchestrator.agentWentIdle(apiWorker)
+        let reverted = orchestrator.quests[0].findings.first { $0.id == finding.id }
+        XCTAssertEqual(reverted?.state, .open)
+        XCTAssertNil(reverted?.assignedAgentId)
+    }
+
+    func testRerunningTheReviewClearsTheSummaryAndApprovalNeedsANewOne() throws {
+        let (quest, leadId, _) = try questInReview()
+        try orchestrator.writeArtifact(agentId: leadId, stage: .review, content: "Two issues")
+        orchestrator.rerunReview(quest.id)
+        XCTAssertEqual(orchestrator.quests[0].reviewSummary, "")
+        XCTAssertTrue(host.injected.last?.text.contains("Review the quest again") ?? false)
+        XCTAssertThrowsError(try orchestrator.approve(quest.id))
+
+        try orchestrator.writeArtifact(agentId: leadId, stage: .review, content: "All fixed")
+        try orchestrator.approve(quest.id)
+        XCTAssertEqual(orchestrator.quests[0].stage, .ship)
+        XCTAssertEqual(orchestrator.quests[0].deliveries.map(\.repositoryPath), ["/src/api", "/src/web"])
+    }
 }

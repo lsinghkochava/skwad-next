@@ -39,6 +39,15 @@ final class RecordingQuestPort: QuestToolPort, @unchecked Sendable {
     func reportBlocker(agentId: UUID, message: String) async throws {
         calls.append("blocker \(agentId) \(message)")
     }
+
+    func reportFinding(agentId: UUID, priority: FindingPriority, title: String, body: String, repositoryPath: String, file: String?, line: Int?) async throws -> QuestFinding {
+        calls.append("finding \(priority.rawValue) \(title) \(repositoryPath) \(file ?? "-"):\(line.map(String.init) ?? "-")")
+        return QuestFinding(id: "f1", priority: priority, title: title, body: body, repositoryPath: repositoryPath, file: file, line: line, selected: true, state: .open, evidence: nil)
+    }
+
+    func markFindingFixed(agentId: UUID, findingId: String, evidence: String) async throws {
+        calls.append("fixed \(findingId) \(evidence)")
+    }
 }
 
 final class QuestToolsTests: XCTestCase {
@@ -114,5 +123,19 @@ final class QuestToolsTests: XCTestCase {
         let blocked = await handler.callTool(name: "report-quest-blocker", arguments: ["agentId": agent.id.uuidString, "message": "Need an API key"])
         XCTAssertEqual(blocked.isError, false)
         XCTAssertEqual(port.calls, ["complete \(agent.id) t1 Done | a.swift | make test ok", "blocker \(agent.id) Need an API key"])
+    }
+
+    func testFindingToolsParsePriorityAndOptionalLocation() async {
+        let reported = await handler.callTool(name: "report-quest-finding", arguments: [
+            "agentId": agent.id.uuidString, "priority": "p0", "title": "Escape", "body": "b", "repositoryPath": "/src/api", "file": "export.go", "line": 42,
+        ])
+        XCTAssertEqual(reported.isError, false)
+        let badPriority = await handler.callTool(name: "report-quest-finding", arguments: ["agentId": agent.id.uuidString, "priority": "urgent", "title": "x", "body": "", "repositoryPath": "/src/api"])
+        XCTAssertEqual(badPriority.isError, true)
+        let fixed = await handler.callTool(name: "update-quest-finding", arguments: ["agentId": agent.id.uuidString, "findingId": "f1", "status": "fixed", "evidence": "tests pass"])
+        XCTAssertEqual(fixed.isError, false)
+        let wrongStatus = await handler.callTool(name: "update-quest-finding", arguments: ["agentId": agent.id.uuidString, "findingId": "f1", "status": "skipped", "evidence": ""])
+        XCTAssertEqual(wrongStatus.isError, true)
+        XCTAssertEqual(port.calls, ["finding p0 Escape /src/api export.go:42", "fixed f1 tests pass"])
     }
 }

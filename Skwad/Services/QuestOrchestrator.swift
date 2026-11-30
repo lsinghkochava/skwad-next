@@ -31,6 +31,7 @@ enum QuestToolError: LocalizedError, Equatable {
     case notLead
     case notAssigned(String)
     case noNewCommits
+    case unknownFinding(String)
     case wrongStage(expected: QuestStage, actual: QuestStage)
 
     var errorDescription: String? {
@@ -38,7 +39,8 @@ enum QuestToolError: LocalizedError, Equatable {
         case .notInQuest: return "This agent is not part of a quest."
         case .notLead: return "Only the quest lead can do this."
         case .notAssigned(let ticketId): return "Ticket \(ticketId) is not assigned to you right now."
-        case .noNewCommits: return "No new commits since this ticket started. Commit your changes locally, then call complete-quest-ticket again."
+        case .noNewCommits: return "No new commits since this work started. Commit your changes locally, then try again."
+        case .unknownFinding(let id): return "Finding \(id) is not assigned to you right now."
         case .wrongStage(let expected, let actual): return "This is only allowed during \(expected.title); the quest is in \(actual.title)."
         }
     }
@@ -78,7 +80,7 @@ final class QuestOrchestrator {
     }
 
     func quest(forAgent agentId: UUID) -> Quest? {
-        quests.first { $0.leadAgentId == agentId || $0.runs.contains { $0.agentId == agentId } }
+        quests.first { $0.leadAgentId == agentId || $0.runs.contains { $0.agentId == agentId } || $0.findings.contains { $0.assignedAgentId == agentId } }
     }
 
     // MARK: - User actions
@@ -202,6 +204,88 @@ final class QuestOrchestrator {
         commit(quest)
     }
 
+    // MARK: - Review
+
+    @discardableResult
+    func reportFinding(agentId: UUID, priority: FindingPriority, title: String, body: String, repositoryPath: String, file: String?, line: Int?) throws -> QuestFinding {
+        var quest = try leadQuest(agentId)
+        guard quest.stage == .review else { throw QuestToolError.wrongStage(expected: .review, actual: quest.stage) }
+        guard quest.repositoryPaths.contains(repositoryPath) else { throw QuestError.unknownRepository(repositoryPath) }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw QuestError.emptyField("title") }
+        let finding = QuestFinding(id: "finding-\(quest.findings.count + 1)-\(UUID().uuidString.prefix(4).lowercased())", priority: priority, title: String(title.prefix(120)),
+                                   body: body, repositoryPath: repositoryPath, file: file, line: line, selected: true, state: .open, evidence: nil)
+        quest.findings.append(finding)
+        quest.updatedAt = now()
+        commit(quest)
+        return finding
+    }
+
+    /// A fixing worker marks its findings fixed; like tickets, a fix only counts with new commits.
+    func markFindingFixed(agentId: UUID, findingId: String, evidence: String) throws {
+        guard var quest = quest(forAgent: agentId),
+              let index = quest.findings.firstIndex(where: { $0.id == findingId && $0.state == .fixing && $0.assignedAgentId == agentId }) else {
+            throw QuestToolError.unknownFinding(findingId)
+        }
+        if let worktree = quest.worktrees.first(where: { $0.repositoryPath == quest.findings[index].repositoryPath }),
+           git.commits(in: worktree.path, since: quest.findings[index].fixStartSha ?? worktree.baseSha).isEmpty {
+            throw QuestToolError.noNewCommits
+        }
+        quest.findings[index].state = .fixed
+        quest.findings[index].evidence = evidence
+        quest.updatedAt = now()
+        commit(quest)
+    }
+
+    func setFindingSelected(_ questId: UUID, findingId: String, selected: Bool) {
+        guard var quest = quests.first(where: { $0.id == questId }),
+              let index = quest.findings.firstIndex(where: { $0.id == findingId && $0.state == .open }) else { return }
+        quest.findings[index].selected = selected
+        commit(quest)
+    }
+
+    /// Selected open findings go to their repository's worker; unselected open ones are skipped for this round.
+    func fixSelectedFindings(_ questId: UUID) {
+        guard var quest = quests.first(where: { $0.id == questId }), quest.stage == .review else { return }
+        let selected = quest.findings.filter { $0.state == .open && $0.selected }
+        guard !selected.isEmpty else { return }
+        for index in quest.findings.indices where quest.findings[index].state == .open && !quest.findings[index].selected {
+            quest.findings[index].state = .skipped
+        }
+        for repository in selected.map(\.repositoryPath).reduce(into: [String](), { if !$0.contains($1) { $0.append($1) } }) {
+            guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == repository }) else { continue }
+            let batch = selected.filter { $0.repositoryPath == repository }
+            let prompt = QuestPrompts.fixFindings(batch, quest: quest, worktree: worktree)
+            let agentId: UUID
+            if let existing = worker(for: repository, in: quest) {
+                agentId = existing
+                host?.injectText(prompt, for: existing)
+            } else {
+                let name = "\(URL(fileURLWithPath: repository).lastPathComponent) · \(quest.title)"
+                guard let created = host?.addQuestAgent(folder: worktree.path, name: name, agentType: quest.agentType ?? "claude", initialPrompt: prompt, additionalDirectories: []) else { continue }
+                agentId = created
+            }
+            let head = git.head(in: worktree.path) ?? worktree.baseSha
+            for finding in batch {
+                guard let index = quest.findings.firstIndex(where: { $0.id == finding.id }) else { continue }
+                quest.findings[index].state = .fixing
+                quest.findings[index].assignedAgentId = agentId
+                quest.findings[index].fixStartSha = head
+            }
+        }
+        commit(quest)
+    }
+
+    func rerunReview(_ questId: UUID) {
+        guard var quest = quests.first(where: { $0.id == questId }), quest.stage == .review,
+              !quest.findings.contains(where: { $0.state == .fixing }), let leadId = quest.leadAgentId else { return }
+        finishRuns(in: &quest, stage: .review, status: .completed)
+        quest.reviewSummary = ""
+        quest.runs.append(newRun(stage: .review, agentId: leadId))
+        host?.injectText(QuestPrompts.rereview, for: leadId)
+        commit(quest)
+    }
+
     // MARK: - Implementation
 
     /// Workers report completion; Skwad only accepts it once the worktree has commits made after the ticket started.
@@ -242,6 +326,14 @@ final class QuestOrchestrator {
 
     /// Called when an agent goes idle: a worker that stops without completing gets one reminder, then its ticket fails.
     func agentWentIdle(_ agentId: UUID) {
+        if var quest = quest(forAgent: agentId), quest.findings.contains(where: { $0.state == .fixing && $0.assignedAgentId == agentId }) {
+            for index in quest.findings.indices where quest.findings[index].state == .fixing && quest.findings[index].assignedAgentId == agentId {
+                quest.findings[index].state = .open
+                quest.findings[index].assignedAgentId = nil
+            }
+            commit(quest)
+            return
+        }
         guard var quest = quest(forAgent: agentId),
               let index = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.stage == .implementation && $0.status == .running }) else { return }
         if quest.runs[index].nudged {
