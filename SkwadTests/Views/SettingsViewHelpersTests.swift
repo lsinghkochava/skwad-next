@@ -152,4 +152,11 @@ final class SettingsViewHelpersTests: XCTestCase {
     func testServerURLFormatIsCorrect() {
         XCTAssertEqual(AppSettings.shared.mcpServerURL, "http://127.0.0.1:\(AppSettings.shared.mcpServerPort)/mcp")
     }
+
+    func testThemeToggleFlipsExplicitModesAndResolvesAutoFromScreen() {
+        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "light", currentlyDark: false), "dark")
+        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "dark", currentlyDark: true), "light")
+        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "system", currentlyDark: true), "light")
+        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "auto", currentlyDark: false), "dark")
+    }
 }
