@@ -58,6 +58,8 @@ extension Ghostty {
         /// Track active surfaces for config propagation
         private var activeSurfaces: [Ghostty.SurfaceReference] = []
 
+        private var appearanceObservation: NSKeyValueObservation?
+
         // MARK: - Initialization
 
         init() {
@@ -113,6 +115,11 @@ extension Ghostty {
 
             self.app = app
             self.readiness = .ready
+
+            // Skwad picks the terminal palette itself, so re-apply the config when the app appearance flips.
+            appearanceObservation = NSApp?.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.reloadConfig() }
+            }
 
             Ghostty.logger.info("[skwad][ghostty] Ghostty app initialized successfully")
         }
@@ -246,14 +253,12 @@ extension Ghostty {
             }
         }
 
-        /// Ghostty switches between these per surface color scheme, so the terminal follows the app appearance.
         private static func writeSkwadThemes(in directory: String) -> String {
-            let lightPath = (directory as NSString).appendingPathComponent("skwad-theme-light")
-            let darkPath = (directory as NSString).appendingPathComponent("skwad-theme-dark")
+            let isDark = NSApp?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let path = (directory as NSString).appendingPathComponent(isDark ? "skwad-theme-dark" : "skwad-theme-light")
             do {
-                try TerminalTheme.ghosttyThemeFile(TerminalTheme.light).write(toFile: lightPath, atomically: true, encoding: .utf8)
-                try TerminalTheme.ghosttyThemeFile(TerminalTheme.dark).write(toFile: darkPath, atomically: true, encoding: .utf8)
-                return "theme = light:\(lightPath),dark:\(darkPath)"
+                try TerminalTheme.ghosttyThemeFile(isDark ? TerminalTheme.dark : TerminalTheme.light).write(toFile: path, atomically: true, encoding: .utf8)
+                return "theme = \(path)"
             } catch {
                 Ghostty.logger.warning("Failed to write Skwad terminal themes: \(error)")
                 return ""

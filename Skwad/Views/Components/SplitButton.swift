@@ -30,7 +30,7 @@ struct SplitButton<PopoverContent: View>: View {
             } label: {
                 Text(title)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(Theme.onPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
                     .contentShape(Rectangle())
@@ -40,7 +40,7 @@ struct SplitButton<PopoverContent: View>: View {
 
             // Separator
             Rectangle()
-                .fill(Color.white.opacity(0.35))
+                .fill(Theme.onPrimary.opacity(0.35))
                 .frame(width: 1, height: height * 0.5)
 
             // Chevron button
@@ -49,7 +49,7 @@ struct SplitButton<PopoverContent: View>: View {
             } label: {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(Theme.onPrimary)
                     .frame(width: 32, height: height)
                     .contentShape(Rectangle())
             }
