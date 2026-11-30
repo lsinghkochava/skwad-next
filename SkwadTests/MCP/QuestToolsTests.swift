@@ -29,6 +29,16 @@ final class RecordingQuestPort: QuestToolPort, @unchecked Sendable {
         if let failure { throw failure }
         return QuestTicket(id: ticketId ?? "ticket-1", revision: 0, title: title, body: body, repositoryPath: repositoryPath, dependsOn: dependsOn, done: false)
     }
+
+    func completeTicket(agentId: UUID, ticketId: String, summary: String, changes: String, tests: String) async throws -> TicketEvidence {
+        calls.append("complete \(agentId) \(ticketId) \(summary) | \(changes) | \(tests)")
+        if let failure { throw failure }
+        return TicketEvidence(changes: changes, tests: tests, commits: ["c1", "c2"])
+    }
+
+    func reportBlocker(agentId: UUID, message: String) async throws {
+        calls.append("blocker \(agentId) \(message)")
+    }
 }
 
 final class QuestToolsTests: XCTestCase {
@@ -42,7 +52,7 @@ final class QuestToolsTests: XCTestCase {
         agent = Agent(name: "Lead", folder: "/src/api")
         await coordinator.setAgentDataProvider(MockAgentDataProvider(agents: [agent], workspaces: [Workspace(name: "Test", agentIds: [agent.id])]))
         port = RecordingQuestPort(context: QuestContext(questId: UUID(), title: "CSV export", stage: .requirements, role: "lead", repositories: ["/src/api"],
-                                                            instructions: "Interview the user", requirements: "", tickets: [], worktrees: [], reviewSummary: ""))
+                                                            instructions: "Interview the user", requirements: "", tickets: [], assignedTicket: nil, worktrees: [], reviewSummary: ""))
         await coordinator.setQuestPort(port)
         handler = MCPToolHandler(mcpService: coordinator)
     }
@@ -93,5 +103,16 @@ final class QuestToolsTests: XCTestCase {
         XCTAssertEqual(result.isError, false)
         XCTAssertEqual(port.calls, ["ticket \(agent.id) new Button /src/web [\"ticket-1\"]"])
         XCTAssertTrue(result.content.first?.text.contains("\"repositoryPath\" : \"\\/src\\/web\"") ?? false)
+    }
+
+    func testCompleteTicketAndBlockerReachThePort() async {
+        let done = await handler.callTool(name: "complete-quest-ticket", arguments: [
+            "agentId": agent.id.uuidString, "ticketId": "t1", "summary": "Done", "changes": "a.swift", "tests": "make test ok",
+        ])
+        XCTAssertEqual(done.isError, false)
+        XCTAssertTrue(done.content.first?.text.contains("2 commit(s)") ?? false)
+        let blocked = await handler.callTool(name: "report-quest-blocker", arguments: ["agentId": agent.id.uuidString, "message": "Need an API key"])
+        XCTAssertEqual(blocked.isError, false)
+        XCTAssertEqual(port.calls, ["complete \(agent.id) t1 Done | a.swift | make test ok", "blocker \(agent.id) Need an API key"])
     }
 }

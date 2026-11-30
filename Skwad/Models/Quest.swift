@@ -55,6 +55,8 @@ struct QuestRun: Codable, Identifiable, Equatable {
     var evidence: TicketEvidence?
     /// A stalled worker gets one reminder before its run fails.
     var nudged: Bool
+    /// Worktree HEAD when the ticket started; completion requires commits after it.
+    var startSha: String?
     let startedAt: Date
     var updatedAt: Date
 }
@@ -119,6 +121,8 @@ struct Quest: Codable, Identifiable, Equatable {
     var completed: Bool
     var repositoryPaths: [String]
     var leadAgentId: UUID?
+    /// Engine for the lead and workers; optional so earlier quest files still load.
+    var agentType: String?
     var requirements: String
     var reviewSummary: String
     var tickets: [QuestTicket]
@@ -157,7 +161,7 @@ struct Quest: Codable, Identifiable, Equatable {
         case .tickets:
             return !tickets.isEmpty && tickets.allSatisfy { !$0.title.isEmpty && repositoryPaths.contains($0.repositoryPath) }
         case .implementation:
-            return !tickets.isEmpty && tickets.allSatisfy(\.done)
+            return !tickets.isEmpty && tickets.allSatisfy(\.done) && !runs.contains { $0.stage == .implementation && $0.status.isActive }
         case .review:
             return !reviewSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !findings.contains { $0.state == .fixing }
         case .ship:
@@ -184,10 +188,16 @@ struct Quest: Codable, Identifiable, Equatable {
         runs.first { $0.ticketId == id && $0.status.isActive }
     }
 
-    /// Not done, every dependency done, and nobody working on it.
+    /// The latest attempt at a ticket's current revision failed or was stopped; only the user restarts it.
+    func isParked(_ ticket: QuestTicket) -> Bool {
+        guard let last = runs.last(where: { $0.ticketId == ticket.id && $0.ticketRevision == ticket.revision }) else { return false }
+        return last.status == .failed || last.status == .cancelled
+    }
+
+    /// Not done, every dependency done, not parked, and nobody working on it.
     var readyTickets: [QuestTicket] {
         let doneIds = Set(tickets.filter(\.done).map(\.id))
-        return tickets.filter { !$0.done && Set($0.dependsOn).isSubset(of: doneIds) && activeRun(forTicket: $0.id) == nil }
+        return tickets.filter { !$0.done && Set($0.dependsOn).isSubset(of: doneIds) && activeRun(forTicket: $0.id) == nil && !isParked($0) }
     }
 
     /// Ready tickets to start now: tickets in one repository run one at a time, repositories run in parallel.

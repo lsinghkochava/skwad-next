@@ -8,6 +8,7 @@ protocol QuestAgentHost: AnyObject {
     func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String, additionalDirectories: [String]) -> UUID?
     func injectText(_ text: String, for agentId: UUID)
     func focusAgent(_ agentId: UUID)
+    func hasAgent(_ agentId: UUID) -> Bool
 }
 
 /// What get-quest-context returns to an agent.
@@ -20,6 +21,7 @@ struct QuestContext: Codable, Equatable {
     let instructions: String
     let requirements: String
     let tickets: [QuestTicket]
+    let assignedTicket: QuestTicket?
     let worktrees: [QuestWorktree]
     let reviewSummary: String
 }
@@ -27,12 +29,16 @@ struct QuestContext: Codable, Equatable {
 enum QuestToolError: LocalizedError, Equatable {
     case notInQuest
     case notLead
+    case notAssigned(String)
+    case noNewCommits
     case wrongStage(expected: QuestStage, actual: QuestStage)
 
     var errorDescription: String? {
         switch self {
         case .notInQuest: return "This agent is not part of a quest."
         case .notLead: return "Only the quest lead can do this."
+        case .notAssigned(let ticketId): return "Ticket \(ticketId) is not assigned to you right now."
+        case .noNewCommits: return "No new commits since this ticket started. Commit your changes locally, then call complete-quest-ticket again."
         case .wrongStage(let expected, let actual): return "This is only allowed during \(expected.title); the quest is in \(actual.title)."
         }
     }
@@ -91,6 +97,7 @@ final class QuestOrchestrator {
         guard !title.isEmpty, let leadFolder = repositoryPaths.first else { return nil }
         var quest = Quest(workspaceId: workspaceId, title: title, repositoryPaths: repositoryPaths, now: now())
         quest.details = description
+        quest.agentType = agentType
         guard let leadId = host?.addQuestAgent(folder: leadFolder, name: "Quest lead · \(title)", agentType: agentType, initialPrompt: QuestPrompts.leadKickoff(quest), additionalDirectories: Array(repositoryPaths.dropFirst())) else { return nil }
         quest.leadAgentId = leadId
         quest.runs.append(newRun(stage: .requirements, agentId: leadId))
@@ -111,6 +118,9 @@ final class QuestOrchestrator {
         if let leadId = quest.leadAgentId, [.tickets, .review].contains(quest.stage) {
             quest.runs.append(newRun(stage: quest.stage, agentId: leadId))
             host?.injectText(QuestPrompts.stageStarted(quest.stage, quest: quest), for: leadId)
+        } else if let leadId = quest.leadAgentId, quest.stage == .implementation {
+            host?.injectText(QuestPrompts.stageStarted(.implementation, quest: quest), for: leadId)
+            dispatch(&quest)
         }
         commit(quest)
     }
@@ -148,9 +158,10 @@ final class QuestOrchestrator {
             stage: quest.stage,
             role: quest.leadAgentId == agentId ? "lead" : "worker",
             repositories: quest.repositoryPaths,
-            instructions: QuestPrompts.stageInstructions(quest.stage),
+            instructions: quest.leadAgentId == agentId ? QuestPrompts.stageInstructions(quest.stage) : "Implement your assigned ticket, commit locally, then call complete-quest-ticket.",
             requirements: quest.requirements,
             tickets: quest.tickets,
+            assignedTicket: quest.runs.last { $0.agentId == agentId && $0.status.isActive }?.ticketId.flatMap { id in quest.tickets.first { $0.id == id } },
             worktrees: quest.worktrees,
             reviewSummary: quest.reviewSummary
         )
@@ -184,6 +195,127 @@ final class QuestOrchestrator {
             quest.runs[index].updatedAt = now()
         }
         commit(quest)
+    }
+
+    // MARK: - Implementation
+
+    /// Workers report completion; Skwad only accepts it once the worktree has commits made after the ticket started.
+    @discardableResult
+    func completeTicket(agentId: UUID, ticketId: String, summary: String, changes: String, tests: String) throws -> TicketEvidence {
+        guard var quest = quest(forAgent: agentId) else { throw QuestToolError.notInQuest }
+        guard let runIndex = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.ticketId == ticketId && $0.status == .running }),
+              let ticketIndex = quest.tickets.firstIndex(where: { $0.id == ticketId }),
+              let worktree = quest.worktrees.first(where: { $0.repositoryPath == quest.tickets[ticketIndex].repositoryPath }) else {
+            throw QuestToolError.notAssigned(ticketId)
+        }
+        let commits = git.commits(in: worktree.path, since: quest.runs[runIndex].startSha ?? worktree.baseSha)
+        guard !commits.isEmpty else { throw QuestToolError.noNewCommits }
+
+        let evidence = TicketEvidence(changes: changes, tests: tests, commits: commits)
+        quest.runs[runIndex].status = .completed
+        quest.runs[runIndex].summary = summary
+        quest.runs[runIndex].evidence = evidence
+        quest.runs[runIndex].updatedAt = now()
+        if quest.runs[runIndex].ticketRevision == quest.tickets[ticketIndex].revision {
+            quest.tickets[ticketIndex].done = true
+        }
+        if let leadId = quest.leadAgentId {
+            host?.injectText(QuestPrompts.ticketCompleted(number: ticketIndex + 1, ticket: quest.tickets[ticketIndex], summary: summary), for: leadId)
+        }
+        dispatch(&quest)
+        commit(quest)
+        return evidence
+    }
+
+    func reportBlocker(agentId: UUID, message: String) throws {
+        guard let quest = quest(forAgent: agentId) else { throw QuestToolError.notInQuest }
+        guard let leadId = quest.leadAgentId, leadId != agentId else { return }
+        let ticketId = quest.runs.last { $0.agentId == agentId && $0.status.isActive }?.ticketId
+        let number = ticketId.flatMap { id in quest.tickets.firstIndex { $0.id == id } }.map { $0 + 1 }
+        host?.injectText(QuestPrompts.blocker(from: workerName(agentId, in: quest), number: number, message: message), for: leadId)
+    }
+
+    /// Called when an agent goes idle: a worker that stops without completing gets one reminder, then its ticket fails.
+    func agentWentIdle(_ agentId: UUID) {
+        guard var quest = quest(forAgent: agentId),
+              let index = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.stage == .implementation && $0.status == .running }) else { return }
+        if quest.runs[index].nudged {
+            quest.runs[index].status = .failed
+            quest.runs[index].error = "The worker stopped without completing the ticket."
+            quest.runs[index].updatedAt = now()
+            dispatch(&quest)
+        } else {
+            quest.runs[index].nudged = true
+            host?.injectText(QuestPrompts.workerReminder, for: agentId)
+        }
+        quest.runs[index].updatedAt = now()
+        commit(quest)
+    }
+
+    func stopTicket(_ questId: UUID, ticketId: String) {
+        guard var quest = quests.first(where: { $0.id == questId }),
+              let index = quest.runs.lastIndex(where: { $0.ticketId == ticketId && $0.status.isActive }) else { return }
+        quest.runs[index].status = .cancelled
+        quest.runs[index].updatedAt = now()
+        host?.injectText("Skwad: the user stopped this ticket. Stop working on it and wait.", for: quest.runs[index].agentId)
+        dispatch(&quest)
+        commit(quest)
+    }
+
+    /// One agent per worktree: a retry waits until the repository's current ticket finishes.
+    func canRetry(_ quest: Quest, ticketId: String) -> Bool {
+        guard quest.stage == .implementation, let ticket = quest.tickets.first(where: { $0.id == ticketId }),
+              !ticket.done, quest.isParked(ticket) else { return false }
+        return !quest.runs.contains { run in
+            run.stage == .implementation && run.status.isActive && quest.tickets.first { $0.id == run.ticketId }?.repositoryPath == ticket.repositoryPath
+        }
+    }
+
+    func retryTicket(_ questId: UUID, ticketId: String) {
+        guard var quest = quests.first(where: { $0.id == questId }), canRetry(quest, ticketId: ticketId),
+              let ticket = quest.tickets.first(where: { $0.id == ticketId }) else { return }
+        start(ticket, in: &quest)
+        commit(quest)
+    }
+
+    private func dispatch(_ quest: inout Quest) {
+        guard quest.stage == .implementation else { return }
+        for ticket in quest.dispatchableTickets {
+            start(ticket, in: &quest)
+        }
+    }
+
+    private func start(_ ticket: QuestTicket, in quest: inout Quest) {
+        guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == ticket.repositoryPath }),
+              let number = quest.tickets.firstIndex(where: { $0.id == ticket.id }).map({ $0 + 1 }) else { return }
+        let prompt = QuestPrompts.workerTicket(ticket, number: number, quest: quest, worktree: worktree)
+        let agentId: UUID
+        if let existing = worker(for: ticket.repositoryPath, in: quest) {
+            agentId = existing
+            host?.injectText(prompt, for: existing)
+        } else {
+            let name = "\(URL(fileURLWithPath: ticket.repositoryPath).lastPathComponent) · \(quest.title)"
+            guard let created = host?.addQuestAgent(folder: worktree.path, name: name, agentType: quest.agentType ?? "claude", initialPrompt: prompt, additionalDirectories: []) else { return }
+            agentId = created
+        }
+        var run = newRun(stage: .implementation, agentId: agentId, ticket: ticket)
+        run.startSha = git.head(in: worktree.path) ?? worktree.baseSha
+        quest.runs.append(run)
+    }
+
+    /// The repository's existing worker, if it is idle and still open.
+    private func worker(for repository: String, in quest: Quest) -> UUID? {
+        let ticketIds = Set(quest.tickets.filter { $0.repositoryPath == repository }.map(\.id))
+        guard let agentId = quest.runs.last(where: { $0.stage == .implementation && $0.ticketId.map(ticketIds.contains) == true })?.agentId,
+              host?.hasAgent(agentId) == true,
+              !quest.runs.contains(where: { $0.agentId == agentId && $0.status.isActive }) else { return nil }
+        return agentId
+    }
+
+    private func workerName(_ agentId: UUID, in quest: Quest) -> String {
+        guard let ticketId = quest.runs.last(where: { $0.agentId == agentId })?.ticketId,
+              let repository = quest.tickets.first(where: { $0.id == ticketId })?.repositoryPath else { return "A worker" }
+        return "The \(URL(fileURLWithPath: repository).lastPathComponent) worker"
     }
 
     // MARK: - Helpers

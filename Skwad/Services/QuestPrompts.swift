@@ -55,6 +55,36 @@ enum QuestPrompts {
         }
     }
 
+    static func workerTicket(_ ticket: QuestTicket, number: Int, quest: Quest, worktree: QuestWorktree) -> String {
+        """
+        You are a worker on the quest "\(quest.title)" in Skwad. You implement exactly one ticket at a time; the quest lead coordinates.
+
+        Ticket #\(number) (ticketId: \(ticket.id)): \(ticket.title)
+
+        \(ticket.body)
+
+        You are in the quest worktree \(worktree.path) on branch \(worktree.branch). Call get-quest-context with your agentId for the approved requirements, and again if you lose track.
+
+        Rules:
+        - Implement only this ticket. Follow the repository's own instructions and run the checks the ticket asks for.
+        - Commit your changes locally (required, even if the ticket text says otherwise). Do not push, merge or open pull requests.
+        - When the ticket is done and committed, call complete-quest-ticket with the ticketId, a one-line summary, the changes you made, and the exact checks you ran with their results. Then stop.
+        - If you are blocked, call report-quest-blocker with what you tried and the smallest thing you need, then wait.
+        """
+    }
+
+    static let workerReminder = """
+        Skwad: your ticket is not marked complete. If it is done, commit and call complete-quest-ticket. If you are blocked, call report-quest-blocker. If you stop again without either, the ticket will be marked failed.
+        """
+
+    static func ticketCompleted(number: Int, ticket: QuestTicket, summary: String) -> String {
+        "Skwad: ticket #\(number) \"\(ticket.title)\" is done: \(summary)"
+    }
+
+    static func blocker(from worker: String, number: Int?, message: String) -> String {
+        "Skwad: \(worker) is blocked\(number.map { " on ticket #\($0)" } ?? ""):\n\n\(message)\n\nAnswer them with send-message."
+    }
+
     static func stageStarted(_ stage: QuestStage, quest: Quest) -> String {
         "Skwad: \"\(quest.title)\" moved to \(stage.title).\n\n\(stageInstructions(stage))"
     }

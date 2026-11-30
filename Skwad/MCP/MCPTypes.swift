@@ -381,6 +381,8 @@ enum MCPToolName: String {
     case writeQuestArtifact = "write-quest-artifact"
     case submitQuestStage = "submit-quest-stage"
     case upsertQuestTicket = "upsert-quest-ticket"
+    case completeQuestTicket = "complete-quest-ticket"
+    case reportQuestBlocker = "report-quest-blocker"
     case registerAgent = "register-agent"
     case listAgents = "list-agents"
     case sendMessage = "send-message"

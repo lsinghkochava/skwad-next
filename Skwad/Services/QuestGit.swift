@@ -6,6 +6,7 @@ protocol QuestGit {
     func createWorktree(repoPath: String, branch: String, path: String) throws -> String
     /// Commits on the worktree's branch since `base`, newest first.
     func commits(in path: String, since base: String) -> [String]
+    func head(in path: String) -> String?
 }
 
 struct LiveQuestGit: QuestGit {
@@ -19,6 +20,11 @@ struct LiveQuestGit: QuestGit {
     func commits(in path: String, since base: String) -> [String] {
         guard case .success(let output) = cli.run(["rev-list", "\(base)..HEAD"], in: path) else { return [] }
         return output.split(separator: "\n").map(String.init)
+    }
+
+    func head(in path: String) -> String? {
+        guard case .success(let output) = cli.run(["rev-parse", "HEAD"], in: path) else { return nil }
+        return output.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
