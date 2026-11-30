@@ -131,6 +131,7 @@
 		SF000008 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = SF100008 /* CoreFoundation.framework */; };
 		SF000009 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = SF100009 /* CoreVideo.framework */; };
 		SR000001 /* RepoDiscoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100001 /* RepoDiscoveryService.swift */; };
+		MB000003 /* MissionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000003 /* MissionStore.swift */; };
 		SR000002 /* AgentTypePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100002 /* AgentTypePicker.swift */; };
 		SR000003 /* AgentTypePickerContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100003 /* AgentTypePickerContent.swift */; };
 		SR000004 /* TerminalCommandBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100004 /* TerminalCommandBuilder.swift */; };
@@ -182,6 +183,7 @@
 		TS000035 /* VoiceInputHelpersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100034 /* VoiceInputHelpersTests.swift */; };
 		TS000036 /* AgentContextMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100035 /* AgentContextMenuTests.swift */; };
 		TS000037 /* RepoDiscoveryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100036 /* RepoDiscoveryServiceTests.swift */; };
+		MB000004 /* MissionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000004 /* MissionStoreTests.swift */; };
 		TS000039 /* MockTerminalAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100038 /* MockTerminalAdapter.swift */; };
 		TS000040 /* TerminalSessionControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100039 /* TerminalSessionControllerTests.swift */; };
 		TS000041 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100040 /* NotificationServiceTests.swift */; };
@@ -351,6 +353,7 @@
 		SF100008 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
 		SF100009 /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
 		SR100001 /* RepoDiscoveryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RepoDiscoveryService.swift; sourceTree = "<group>"; };
+		MR000003 /* MissionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MissionStore.swift; sourceTree = "<group>"; };
 		SR100002 /* AgentTypePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentTypePicker.swift; sourceTree = "<group>"; };
 		SR100003 /* AgentTypePickerContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentTypePickerContent.swift; sourceTree = "<group>"; };
 		SR100004 /* TerminalCommandBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TerminalCommandBuilder.swift; sourceTree = "<group>"; };
@@ -401,6 +404,7 @@
 		TS100034 /* VoiceInputHelpersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputHelpersTests.swift; sourceTree = "<group>"; };
 		TS100035 /* AgentContextMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentContextMenuTests.swift; sourceTree = "<group>"; };
 		TS100036 /* RepoDiscoveryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepoDiscoveryServiceTests.swift; sourceTree = "<group>"; };
+		MR000004 /* MissionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionStoreTests.swift; sourceTree = "<group>"; };
 		TS100038 /* MockTerminalAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockTerminalAdapter.swift; sourceTree = "<group>"; };
 		TS100039 /* TerminalSessionControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionControllerTests.swift; sourceTree = "<group>"; };
 		TS100040 /* NotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationServiceTests.swift; sourceTree = "<group>"; };
@@ -753,6 +757,7 @@
 				SR100010 /* FileSearchService.swift */,
 				SR100008 /* NotificationService.swift */,
 				SR100001 /* RepoDiscoveryService.swift */,
+				MR000003 /* MissionStore.swift */,
 				SR100007 /* TerminalAdapter.swift */,
 				SR100004 /* TerminalCommandBuilder.swift */,
 				SR100015 /* TitleUtils.swift */,
@@ -921,6 +926,7 @@
 				TS100047 /* GeminiHistoryProviderTests.swift */,
 				TS100040 /* NotificationServiceTests.swift */,
 				TS100036 /* RepoDiscoveryServiceTests.swift */,
+				MR000004 /* MissionStoreTests.swift */,
 				TS100041 /* TerminalCommandBuilderTests.swift */,
 				TS100039 /* TerminalSessionControllerTests.swift */,
 				TS100049 /* TitleUtilsTests.swift */,
@@ -1103,6 +1109,7 @@
 				SR000002 /* AgentTypePicker.swift in Sources */,
 				SR000003 /* AgentTypePickerContent.swift in Sources */,
 				SR000001 /* RepoDiscoveryService.swift in Sources */,
+				MB000003 /* MissionStore.swift in Sources */,
 				8DBD634E2F479A770049E5DC /* AutopilotSettingsView.swift in Sources */,
 				SR000004 /* TerminalCommandBuilder.swift in Sources */,
 				SR000006 /* TerminalSessionController.swift in Sources */,
@@ -1273,6 +1280,7 @@
 				AA000002 /* TranscriptAccumulatorTests.swift in Sources */,
 				TS000036 /* AgentContextMenuTests.swift in Sources */,
 				TS000037 /* RepoDiscoveryServiceTests.swift in Sources */,
+				MB000004 /* MissionStoreTests.swift in Sources */,
 				TS000039 /* MockTerminalAdapter.swift in Sources */,
 				8D03C5CA2F48A03F00CF0F07 /* CodexHookHandlerTests.swift in Sources */,
 				TS000040 /* TerminalSessionControllerTests.swift in Sources */,
