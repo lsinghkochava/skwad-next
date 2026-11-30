@@ -50,6 +50,17 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().add(request)
     }
 
+    /// A quest event (approval needed, ticket failed); clicking it opens the agent involved.
+    func notify(title: String, body: String, agentId: UUID) {
+        guard settings.desktopNotificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["agentId": agentId.uuidString]
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "quest-\(UUID().uuidString)", content: content, trigger: nil))
+    }
+
     // MARK: - Agent Navigation
 
     /// Switch to the workspace containing the given agent and bring the window to front.

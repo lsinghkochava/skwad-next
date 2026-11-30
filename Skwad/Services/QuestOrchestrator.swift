@@ -9,6 +9,7 @@ protocol QuestAgentHost: AnyObject {
     func injectText(_ text: String, for agentId: UUID)
     func focusAgent(_ agentId: UUID)
     func hasAgent(_ agentId: UUID) -> Bool
+    func notify(title: String, body: String, agentId: UUID)
 }
 
 /// What get-quest-context returns to an agent.
@@ -53,6 +54,8 @@ final class QuestOrchestrator {
 
     private(set) var quests: [Quest]
     var activeQuestId: UUID?
+    /// Agents restored after a relaunch that still owe work; they get a resume prompt once they register.
+    @ObservationIgnored private var awaitingResume: Set<UUID> = []
 
     private let store: QuestStore
     private weak var host: QuestAgentHost?
@@ -201,6 +204,7 @@ final class QuestOrchestrator {
             quest.runs[index].summary = summary
             quest.runs[index].updatedAt = now()
         }
+        host?.notify(title: "Quest: \(quest.title)", body: "\(quest.stage.title) is ready for your approval.", agentId: agentId)
         commit(quest)
     }
 
@@ -367,6 +371,7 @@ final class QuestOrchestrator {
             quest.runs[index].status = .failed
             quest.runs[index].error = "The worker stopped without completing the ticket."
             quest.runs[index].updatedAt = now()
+            host?.notify(title: "Quest: \(quest.title)", body: "A ticket failed and needs a retry.", agentId: agentId)
             dispatch(&quest)
         } else {
             quest.runs[index].nudged = true
@@ -440,6 +445,39 @@ final class QuestOrchestrator {
         guard let ticketId = quest.runs.last(where: { $0.agentId == agentId })?.ticketId,
               let repository = quest.tickets.first(where: { $0.id == ticketId })?.repositoryPath else { return "A worker" }
         return "The \(URL(fileURLWithPath: repository).lastPathComponent) worker"
+    }
+
+    // MARK: - Relaunch
+
+    /// After agents are restored: runs whose agent is gone fail; the rest resume once their agent registers.
+    func recoverAfterLaunch() {
+        awaitingResume = []
+        for var quest in quests where !quest.completed {
+            var changed = false
+            for index in quest.runs.indices where quest.runs[index].status == .running {
+                if host?.hasAgent(quest.runs[index].agentId) == true {
+                    awaitingResume.insert(quest.runs[index].agentId)
+                } else {
+                    quest.runs[index].status = .failed
+                    quest.runs[index].error = "Its agent was closed."
+                    quest.runs[index].updatedAt = now()
+                    changed = true
+                }
+            }
+            if changed { commit(quest) }
+        }
+    }
+
+    func agentRegistered(_ agentId: UUID) {
+        guard awaitingResume.remove(agentId) != nil, let quest = quest(forAgent: agentId),
+              let run = quest.runs.last(where: { $0.agentId == agentId && $0.status == .running }) else { return }
+        let restarted = "Skwad restarted and your previous session ended. Continue where you left off.\n\n"
+        if let ticketId = run.ticketId, let index = quest.tickets.firstIndex(where: { $0.id == ticketId }),
+           let worktree = quest.worktrees.first(where: { $0.repositoryPath == quest.tickets[index].repositoryPath }) {
+            host?.injectText(restarted + QuestPrompts.workerTicket(quest.tickets[index], number: index + 1, quest: quest, worktree: worktree), for: agentId)
+        } else {
+            host?.injectText(restarted + QuestPrompts.stageStarted(run.stage, quest: quest), for: agentId)
+        }
     }
 
     // MARK: - Helpers

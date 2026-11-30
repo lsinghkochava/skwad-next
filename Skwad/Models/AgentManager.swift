@@ -92,6 +92,7 @@ final class AgentManager {
                 applyCompanionLayout(for: activeId)
             }
         }
+        quests.recoverAfterLaunch()
     }
 
     // MARK: - Window → Agent Mapping
@@ -615,6 +616,9 @@ final class AgentManager {
     func setRegistered(for agentId: UUID, registered: Bool) {
         if let index = agents.firstIndex(where: { $0.id == agentId }) {
             agents[index].isRegistered = registered
+        }
+        if registered {
+            quests.agentRegistered(agentId)
         }
     }
 
@@ -1261,5 +1265,9 @@ extension AgentManager: QuestAgentHost {
 
     func hasAgent(_ agentId: UUID) -> Bool {
         agents.contains { $0.id == agentId }
+    }
+
+    func notify(title: String, body: String, agentId: UUID) {
+        NotificationService.shared.notify(title: title, body: body, agentId: agentId)
     }
 }

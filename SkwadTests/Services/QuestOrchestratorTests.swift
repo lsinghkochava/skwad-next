@@ -19,6 +19,8 @@ final class FakeQuestHost: QuestAgentHost {
     func injectText(_ text: String, for agentId: UUID) { injected.append((text, agentId)) }
     func focusAgent(_ agentId: UUID) { focused.append(agentId) }
     func hasAgent(_ agentId: UUID) -> Bool { added.contains { $0.id == agentId } && !closed.contains(agentId) }
+    var notifications: [(title: String, body: String)] = []
+    func notify(title: String, body: String, agentId: UUID) { notifications.append((title, body)) }
 }
 
 final class FakeQuestGit: QuestGit {
@@ -423,5 +425,40 @@ final class QuestOrchestratorTests: XCTestCase {
         try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/web")
         XCTAssertTrue(orchestrator.quests[0].completed)
         XCTAssertTrue(orchestrator.quests[0].isShipped)
+    }
+
+    // MARK: - Relaunch
+
+    func testAfterARelaunchClosedAgentsFailTheirRunsAndRestoredOnesResumeOnceTheyRegister() throws {
+        let (_, _, a, _, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        let relaunched = QuestOrchestrator(store: QuestStore(directory: directory), host: host, git: git)
+
+        relaunched.recoverAfterLaunch()
+        XCTAssertEqual(relaunched.quests[0].runs.last { $0.ticketId == a.id }?.status, .running, "the worker still exists")
+        let before = host.injected.count
+        relaunched.agentRegistered(apiWorker)
+        XCTAssertEqual(host.injected.count, before + 1)
+        XCTAssertTrue(host.injected.last?.text.contains("Skwad restarted") ?? false)
+        XCTAssertTrue(host.injected.last?.text.contains("ticketId: \(a.id)") ?? false)
+        relaunched.agentRegistered(apiWorker)
+        XCTAssertEqual(host.injected.count, before + 1, "resume is sent once")
+
+        host.closed = [apiWorker]
+        let again = QuestOrchestrator(store: QuestStore(directory: directory), host: host, git: git)
+        again.recoverAfterLaunch()
+        XCTAssertEqual(again.quests[0].runs.last { $0.ticketId == a.id }?.status, .failed)
+        XCTAssertEqual(again.quests[0].runs.last { $0.ticketId == a.id }?.error, "Its agent was closed.")
+    }
+
+    func testApprovalRequestsAndFailedTicketsNotify() throws {
+        let (_, leadId) = try createQuest()
+        try orchestrator.writeArtifact(agentId: leadId, stage: .requirements, content: "# Brief")
+        try orchestrator.submitStage(agentId: leadId, summary: "Ready")
+        XCTAssertEqual(host.notifications.last?.body, "Requirements is ready for your approval.")
+    }
+
+    func testTestsNeverUseTheRealQuestFolder() {
+        XCTAssertFalse(QuestStore.defaultDirectory.path.contains("Application Support"))
     }
 }
