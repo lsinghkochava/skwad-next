@@ -138,6 +138,7 @@
 		MB000006 /* MissionOrchestrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000006 /* MissionOrchestrator.swift */; };
 		MB000005 /* MissionPrompts.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000005 /* MissionPrompts.swift */; };
 		MB000003 /* MissionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000003 /* MissionStore.swift */; };
+		MB000012 /* MissionGit.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000012 /* MissionGit.swift */; };
 		SR000002 /* AgentTypePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100002 /* AgentTypePicker.swift */; };
 		SR000003 /* AgentTypePickerContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100003 /* AgentTypePickerContent.swift */; };
 		SR000004 /* TerminalCommandBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = SR100004 /* TerminalCommandBuilder.swift */; };
@@ -191,6 +192,7 @@
 		TS000037 /* RepoDiscoveryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100036 /* RepoDiscoveryServiceTests.swift */; };
 		MB000008 /* MissionOrchestratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000008 /* MissionOrchestratorTests.swift */; };
 		MB000004 /* MissionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000004 /* MissionStoreTests.swift */; };
+		MB000013 /* MissionGitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000013 /* MissionGitTests.swift */; };
 		TS000039 /* MockTerminalAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100038 /* MockTerminalAdapter.swift */; };
 		TS000040 /* TerminalSessionControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100039 /* TerminalSessionControllerTests.swift */; };
 		TS000041 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100040 /* NotificationServiceTests.swift */; };
@@ -367,6 +369,7 @@
 		MR000006 /* MissionOrchestrator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MissionOrchestrator.swift; sourceTree = "<group>"; };
 		MR000005 /* MissionPrompts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MissionPrompts.swift; sourceTree = "<group>"; };
 		MR000003 /* MissionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MissionStore.swift; sourceTree = "<group>"; };
+		MR000012 /* MissionGit.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MissionGit.swift; sourceTree = "<group>"; };
 		SR100002 /* AgentTypePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentTypePicker.swift; sourceTree = "<group>"; };
 		SR100003 /* AgentTypePickerContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentTypePickerContent.swift; sourceTree = "<group>"; };
 		SR100004 /* TerminalCommandBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TerminalCommandBuilder.swift; sourceTree = "<group>"; };
@@ -419,6 +422,7 @@
 		TS100036 /* RepoDiscoveryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepoDiscoveryServiceTests.swift; sourceTree = "<group>"; };
 		MR000008 /* MissionOrchestratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionOrchestratorTests.swift; sourceTree = "<group>"; };
 		MR000004 /* MissionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionStoreTests.swift; sourceTree = "<group>"; };
+		MR000013 /* MissionGitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionGitTests.swift; sourceTree = "<group>"; };
 		TS100038 /* MockTerminalAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockTerminalAdapter.swift; sourceTree = "<group>"; };
 		TS100039 /* TerminalSessionControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionControllerTests.swift; sourceTree = "<group>"; };
 		TS100040 /* NotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationServiceTests.swift; sourceTree = "<group>"; };
@@ -785,6 +789,7 @@
 				MR000006 /* MissionOrchestrator.swift */,
 				MR000005 /* MissionPrompts.swift */,
 				MR000003 /* MissionStore.swift */,
+				MR000012 /* MissionGit.swift */,
 				SR100007 /* TerminalAdapter.swift */,
 				SR100004 /* TerminalCommandBuilder.swift */,
 				SR100015 /* TitleUtils.swift */,
@@ -956,6 +961,7 @@
 				TS100036 /* RepoDiscoveryServiceTests.swift */,
 				MR000008 /* MissionOrchestratorTests.swift */,
 				MR000004 /* MissionStoreTests.swift */,
+				MR000013 /* MissionGitTests.swift */,
 				TS100041 /* TerminalCommandBuilderTests.swift */,
 				TS100039 /* TerminalSessionControllerTests.swift */,
 				TS100049 /* TitleUtilsTests.swift */,
@@ -1141,6 +1147,7 @@
 				MB000006 /* MissionOrchestrator.swift in Sources */,
 				MB000005 /* MissionPrompts.swift in Sources */,
 				MB000003 /* MissionStore.swift in Sources */,
+				MB000012 /* MissionGit.swift in Sources */,
 				8DBD634E2F479A770049E5DC /* AutopilotSettingsView.swift in Sources */,
 				SR000004 /* TerminalCommandBuilder.swift in Sources */,
 				SR000006 /* TerminalSessionController.swift in Sources */,
@@ -1317,6 +1324,7 @@
 				TS000037 /* RepoDiscoveryServiceTests.swift in Sources */,
 				MB000008 /* MissionOrchestratorTests.swift in Sources */,
 				MB000004 /* MissionStoreTests.swift in Sources */,
+				MB000013 /* MissionGitTests.swift in Sources */,
 				TS000039 /* MockTerminalAdapter.swift in Sources */,
 				8D03C5CA2F48A03F00CF0F07 /* CodexHookHandlerTests.swift in Sources */,
 				TS000040 /* TerminalSessionControllerTests.swift in Sources */,

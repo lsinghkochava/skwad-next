@@ -20,6 +20,7 @@ struct MissionContext: Codable, Equatable {
     let instructions: String
     let requirements: String
     let tickets: [MissionTicket]
+    let worktrees: [MissionWorktree]
     let reviewSummary: String
 }
 
@@ -47,11 +48,13 @@ final class MissionOrchestrator {
 
     private let store: MissionStore
     private weak var host: MissionAgentHost?
+    @ObservationIgnored private let git: MissionGit
     private let now: () -> Date
 
-    init(store: MissionStore = MissionStore(), host: MissionAgentHost?, now: @escaping () -> Date = Date.init) {
+    init(store: MissionStore = MissionStore(), host: MissionAgentHost?, git: MissionGit = LiveMissionGit(), now: @escaping () -> Date = Date.init) {
         self.store = store
         self.host = host
+        self.git = git
         self.now = now
         self.missions = store.loadAll()
     }
@@ -90,6 +93,10 @@ final class MissionOrchestrator {
     func approve(_ missionId: UUID) throws {
         guard var mission = missions.first(where: { $0.id == missionId }) else { return }
         let finished = mission.stage
+        guard mission.isReady(finished) else { throw MissionError.stageNotReady(finished) }
+        if finished == .tickets {
+            try provisionWorktrees(&mission)
+        }
         try mission.advance(now: now())
         finishRuns(in: &mission, stage: finished, status: .completed)
         if let leadId = mission.leadAgentId, [.tickets, .review].contains(mission.stage) {
@@ -135,6 +142,7 @@ final class MissionOrchestrator {
             instructions: MissionPrompts.stageInstructions(mission.stage),
             requirements: mission.requirements,
             tickets: mission.tickets,
+            worktrees: mission.worktrees,
             reviewSummary: mission.reviewSummary
         )
     }
@@ -149,6 +157,15 @@ final class MissionOrchestrator {
         commit(mission)
     }
 
+    @discardableResult
+    func upsertTicket(agentId: UUID, ticketId: String?, title: String, body: String, repositoryPath: String, dependsOn: [String]) throws -> MissionTicket {
+        var mission = try leadMission(agentId)
+        guard mission.stage == .tickets else { throw MissionToolError.wrongStage(expected: .tickets, actual: mission.stage) }
+        let ticket = try mission.upsertTicket(id: ticketId, title: title, body: body, repositoryPath: repositoryPath, dependsOn: dependsOn, now: now())
+        commit(mission)
+        return ticket
+    }
+
     func submitStage(agentId: UUID, summary: String) throws {
         var mission = try leadMission(agentId)
         guard mission.isReady(mission.stage) else { throw MissionError.stageNotReady(mission.stage) }
@@ -161,6 +178,22 @@ final class MissionOrchestrator {
     }
 
     // MARK: - Helpers
+
+    /// One worktree per repository that has tickets. Progress is saved as it goes, so a retry only creates what is missing.
+    private func provisionWorktrees(_ mission: inout Mission) throws {
+        let repositories = mission.tickets.map(\.repositoryPath).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let branch = mission.worktrees.first?.branch ?? MissionNaming.branch(for: mission.title)
+        for repository in repositories where !mission.worktrees.contains(where: { $0.repositoryPath == repository }) {
+            let path = GitWorktreeManager.shared.suggestedWorktreePath(repoPath: repository, branchName: branch)
+            do {
+                let base = try git.createWorktree(repoPath: repository, branch: branch, path: path)
+                mission.worktrees.append(MissionWorktree(repositoryPath: repository, path: path, branch: branch, baseSha: base))
+                commit(mission)
+            } catch {
+                throw MissionError.worktreeFailed(repository: repository, reason: error.localizedDescription)
+            }
+        }
+    }
 
     private func leadMission(_ agentId: UUID) throws -> Mission {
         guard let mission = mission(forAgent: agentId) else { throw MissionToolError.notInMission }

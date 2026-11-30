@@ -18,16 +18,38 @@ final class FakeMissionHost: MissionAgentHost {
     func focusAgent(_ agentId: UUID) { focused.append(agentId) }
 }
 
+final class FakeMissionGit: MissionGit {
+    var created: [(repo: String, branch: String, path: String)] = []
+    var failingRepositories: Set<String> = []
+
+    func createWorktree(repoPath: String, branch: String, path: String) throws -> String {
+        if failingRepositories.contains(repoPath) { throw GitError.commandFailed(command: "git worktree add", message: "branch exists", exitCode: 128) }
+        created.append((repoPath, branch, path))
+        return "base-\(created.count)"
+    }
+
+    func commits(in path: String, since base: String) -> [String] { [] }
+}
+
 @MainActor
 final class MissionOrchestratorTests: XCTestCase {
     private var directory: URL!
     private var host: FakeMissionHost!
     private var orchestrator: MissionOrchestrator!
+    private var git: FakeMissionGit!
 
     override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("MissionOrchestratorTests-\(UUID().uuidString)")
         host = FakeMissionHost()
-        orchestrator = MissionOrchestrator(store: MissionStore(directory: directory), host: host)
+        git = FakeMissionGit()
+        orchestrator = MissionOrchestrator(store: MissionStore(directory: directory), host: host, git: git)
+    }
+
+    private func missionInTickets() throws -> (Mission, UUID) {
+        let (mission, leadId) = try createMission()
+        try orchestrator.writeArtifact(agentId: leadId, stage: .requirements, content: "# Brief")
+        try orchestrator.approve(mission.id)
+        return (mission, leadId)
     }
 
     override func tearDown() async throws {
@@ -120,5 +142,56 @@ final class MissionOrchestratorTests: XCTestCase {
         let shell = Agent(name: "sh", folder: "/src/shell", agentType: "shell")
         let web = Agent(name: "web", folder: "/src/web")
         XCTAssertEqual(NewMissionSheet.repositories(from: [api, apiTwo, companion, shell, web]), ["/src/api", "/src/web"])
+    }
+
+    func testTheLeadUpsertsTicketsOnlyDuringTickets() throws {
+        let (mission, leadId) = try createMission()
+        XCTAssertThrowsError(try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Endpoint", body: "", repositoryPath: "/src/api", dependsOn: [])) {
+            XCTAssertEqual($0 as? MissionToolError, .wrongStage(expected: .tickets, actual: .requirements))
+        }
+        try orchestrator.writeArtifact(agentId: leadId, stage: .requirements, content: "# Brief")
+        try orchestrator.approve(mission.id)
+
+        let endpoint = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Endpoint", body: "Add GET /export", repositoryPath: "/src/api", dependsOn: [])
+        try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Button", body: "", repositoryPath: "/src/web", dependsOn: [endpoint.id])
+        XCTAssertEqual(orchestrator.missions[0].tickets.map(\.title), ["Endpoint", "Button"])
+        XCTAssertEqual(MissionStore(directory: directory).loadAll().first?.tickets.count, 2, "tickets are persisted")
+    }
+
+    func testApprovingTicketsCreatesOneWorktreePerTicketRepositoryOnASharedMissionBranch() throws {
+        let (mission, leadId) = try missionInTickets()
+        try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "A", body: "", repositoryPath: "/src/api", dependsOn: [])
+        try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "B", body: "", repositoryPath: "/src/api", dependsOn: [])
+
+        try orchestrator.approve(mission.id)
+
+        let updated = orchestrator.missions[0]
+        XCTAssertEqual(updated.stage, .implementation)
+        XCTAssertEqual(git.created.map(\.repo), ["/src/api"], "web has no tickets, so no worktree")
+        XCTAssertTrue(git.created[0].branch.hasPrefix("mission/csv-export-"))
+        XCTAssertEqual(git.created[0].path, "/src/api-\(git.created[0].branch.replacingOccurrences(of: "/", with: "-"))")
+        XCTAssertEqual(updated.worktrees, [MissionWorktree(repositoryPath: "/src/api", path: git.created[0].path, branch: git.created[0].branch, baseSha: "base-1")])
+    }
+
+    func testAFailedWorktreeKeepsTheMissionInTicketsAndARetryOnlyCreatesWhatIsMissing() throws {
+        let (mission, leadId) = try missionInTickets()
+        try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "A", body: "", repositoryPath: "/src/api", dependsOn: [])
+        try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "B", body: "", repositoryPath: "/src/web", dependsOn: [])
+        git.failingRepositories = ["/src/web"]
+
+        XCTAssertThrowsError(try orchestrator.approve(mission.id))
+        XCTAssertEqual(orchestrator.missions[0].stage, .tickets)
+        XCTAssertEqual(orchestrator.missions[0].worktrees.map(\.repositoryPath), ["/src/api"])
+
+        git.failingRepositories = []
+        try orchestrator.approve(mission.id)
+        XCTAssertEqual(git.created.map(\.repo), ["/src/api", "/src/web"])
+        XCTAssertEqual(Set(git.created.map(\.branch)).count, 1, "the retry reuses the mission branch")
+        XCTAssertEqual(orchestrator.missions[0].stage, .implementation)
+    }
+
+    func testBranchNamesAreSlugifiedAndBounded() {
+        XCTAssertEqual(MissionNaming.branch(for: "Add CSV export!! to /reports", suffix: "ab12"), "mission/add-csv-export-to-reports-ab12")
+        XCTAssertEqual(MissionNaming.branch(for: String(repeating: "x", count: 80), suffix: "ab12"), "mission/\(String(repeating: "x", count: 40))-ab12")
     }
 }
