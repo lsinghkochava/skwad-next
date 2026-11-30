@@ -7,7 +7,6 @@ struct SidebarView: View {
     @Binding var forkPrefill: AgentPrefill?
     var isCompact: Bool = false
     @State private var showingNewAgentSheet = false
-    @State private var showingNewQuestSheet = false
     @State private var agentToEdit: Agent?
     @State private var showBroadcastSheet = false
     @State private var broadcastMessage = ""
@@ -167,45 +166,11 @@ struct SidebarView: View {
                 ConversationHistoryView(agent: agent)
             }
 
-            // New agent button with bench dropdown
-            if isCompact {
-                Button {
-                    showingNewAgentSheet = true
-                } label: {
-                    Image(systemName: "person.crop.rectangle.badge.plus")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .focusable(false)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 16)
-            } else {
-                SplitButton("New Agent") {
-                    showingNewAgentSheet = true
-                } popover: {
-                    BenchDropdownView(
-                        onNewAgent: {
-                            showingNewAgentSheet = true
-                        },
-                        onDeploy: { benchAgent in
-                            agentManager.deployBenchAgent(benchAgent)
-                        }
-                    )
-                    .environment(agentManager)
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
-            }
         }
+        .padding(.bottom, 12)
         .frame(minWidth: 64)
         .ignoresSafeArea()
         .background(settings.sidebarBackgroundColor)
-        .sheet(isPresented: $showingNewQuestSheet) {
-            NewQuestSheet()
-        }
         .sheet(isPresented: $showingNewAgentSheet) {
             AgentSheet()
         }
@@ -248,15 +213,6 @@ struct SidebarView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.secondaryText)
                 Spacer()
-                Button {
-                    showingNewQuestSheet = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.secondaryText)
-                }
-                .buttonStyle(.plain)
-                .help("New Quest")
             }
             .padding(.horizontal, 8)
             .padding(.top, 8)
