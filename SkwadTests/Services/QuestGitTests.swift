@@ -35,7 +35,7 @@ final class QuestGitTests: XCTestCase {
         let head = try git(["rev-parse", "HEAD"], in: repo)
 
         let path = root.appendingPathComponent("api-quest").path
-        let base = try LiveQuestGit().createWorktree(repoPath: repo.path, branch: "quest/csv-ab12", path: path)
+        let base = try LiveQuestGit().createWorktree(repoPath: repo.path, branch: "quest/csv-ab12", path: path).sha
         XCTAssertEqual(base, head)
         XCTAssertEqual(LiveQuestGit().commits(in: path, since: base), [])
 
@@ -63,7 +63,7 @@ final class QuestGitTests: XCTestCase {
         try git(["commit", "-q", "-am", "quest work"], in: URL(fileURLWithPath: worktree))
 
         XCTAssertEqual(LiveQuestGit().currentBranch(in: repo.path), "main")
-        try LiveQuestGit().merge(branch: "quest/x-ab12", into: repo.path)
+        try LiveQuestGit().merge(branch: "quest/x-ab12", into: repo.path, base: "main")
         XCTAssertEqual(try String(contentsOf: repo.appendingPathComponent("file.txt"), encoding: .utf8), "two\n")
     }
 
@@ -74,15 +74,35 @@ final class QuestGitTests: XCTestCase {
         try "main\n".write(to: repo.appendingPathComponent("file.txt"), atomically: true, encoding: .utf8)
         try git(["commit", "-q", "-am", "main change"], in: repo)
 
-        XCTAssertThrowsError(try LiveQuestGit().merge(branch: "quest/x-ab12", into: repo.path)) {
+        XCTAssertThrowsError(try LiveQuestGit().merge(branch: "quest/x-ab12", into: repo.path, base: "main")) {
             XCTAssertEqual($0 as? QuestGitError, .conflicts(base: "main"))
         }
         XCTAssertFalse(LiveQuestGit().hasUncommittedChanges(in: repo.path), "the aborted merge leaves the checkout clean")
         XCTAssertEqual(try String(contentsOf: repo.appendingPathComponent("file.txt"), encoding: .utf8), "main\n")
 
         try "dirty\n".write(to: repo.appendingPathComponent("file.txt"), atomically: true, encoding: .utf8)
-        XCTAssertThrowsError(try LiveQuestGit().merge(branch: "quest/x-ab12", into: repo.path)) {
+        XCTAssertThrowsError(try LiveQuestGit().merge(branch: "quest/x-ab12", into: repo.path, base: "main")) {
             XCTAssertEqual($0 as? QuestGitError, .uncommittedChanges(repo.path))
         }
+    }
+
+    func testTheWorktreeComesFromTheDefaultBranchNotTheCheckedOutFeatureBranchAndMergesRefuseOtherBranches() throws {
+        let repo = root.appendingPathComponent("bbq")
+        try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
+        try git(["init", "-q", "-b", "main"], in: repo)
+        try git(["commit", "-q", "--allow-empty", "-m", "main work"], in: repo)
+        let mainHead = try git(["rev-parse", "HEAD"], in: repo)
+        try git(["checkout", "-q", "-b", "fix/pusher-drain-on-shutdown"], in: repo)
+        try git(["commit", "-q", "--allow-empty", "-m", "unrelated feature work"], in: repo)
+
+        let path = root.appendingPathComponent("bbq-quest").path
+        let base = try LiveQuestGit().createWorktree(repoPath: repo.path, branch: "quest/probe-ab12", path: path)
+        XCTAssertEqual(base, WorktreeBase(sha: mainHead, branch: "main"), "cut from main, not the checked-out feature branch")
+
+        try git(["commit", "-q", "--allow-empty", "-m", "quest work"], in: URL(fileURLWithPath: path))
+        XCTAssertThrowsError(try LiveQuestGit().merge(branch: "quest/probe-ab12", into: repo.path, base: "main")) {
+            XCTAssertEqual($0 as? QuestGitError, .wrongBranch(expected: "main", actual: "fix/pusher-drain-on-shutdown"))
+        }
+        XCTAssertEqual(try git(["log", "-1", "--format=%s"], in: repo), "unrelated feature work", "the feature branch is untouched")
     }
 }

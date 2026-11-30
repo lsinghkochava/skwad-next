@@ -232,6 +232,7 @@ actor AgentCoordinator: AgentCoordinatorProtocol {
             content: content
         )
         await messageStore.add(message)
+        await questPort?.noteMessage(from: sender.id, to: recipient.id)
 
         // If recipient is idle, notify them they have a message
         if recipient.state == .idle {
