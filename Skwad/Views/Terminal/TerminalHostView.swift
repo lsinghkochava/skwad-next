@@ -2,16 +2,17 @@ import SwiftUI
 import SwiftTerm
 import Carbon.HIToolbox
 
-// Custom terminal view that detects activity via dataReceived and user input
+// Custom terminal view that detects activity from process output and user input
 class ActivityDetectingTerminalView: LocalProcessTerminalView {
-    var onActivity: (() -> Void)?
-    var onUserInput: ((UInt16) -> Void)?
-
-    // Called when data is received from the process (output)
-    override func dataReceived(slice: ArraySlice<UInt8>) {
-        super.dataReceived(slice: slice)
-        onActivity?()
+    var onActivity: (() -> Void)? {
+        didSet {
+            // SwiftTerm runs this on its parse thread; activity handling touches UI state.
+            setProcessOutputHandler(onActivity == nil ? nil : { [weak self] in
+                DispatchQueue.main.async { self?.onActivity?() }
+            })
+        }
     }
+    var onUserInput: ((UInt16) -> Void)?
 
     // SwiftTerm's keyDown is not open for override, so we use a local event monitor
     // to capture keyCodes for input state handling (Return/Escape detection)
