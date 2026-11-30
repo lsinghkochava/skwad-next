@@ -67,7 +67,7 @@ struct ContentView: View {
 
   var body: some View {
     mainContent
-    .background(settings.sidebarBackgroundColor)
+    .background(GlassBackdrop())
     .frame(minWidth: 900, minHeight: 600)
     .ignoresSafeArea()
     .animation(.easeInOut(duration: 0.25), value: agentManager.currentWorkspaceAgents.count)
@@ -298,6 +298,10 @@ struct ContentView: View {
         }
       }
     )
+    .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
+    .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+    .padding(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 8))
     .id("\(agent.id)-\(agent.restartToken)")
     .frame(width: rect.width, height: rect.height)
     .offset(x: rect.minX, y: rect.minY)

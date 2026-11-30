@@ -29,8 +29,7 @@ struct SplitButton<PopoverContent: View>: View {
                 action()
             } label: {
                 Text(title)
-                    .font(.title3)
-                    .fontWeight(.semibold)
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
@@ -38,12 +37,11 @@ struct SplitButton<PopoverContent: View>: View {
             }
             .buttonStyle(.plain)
             .focusable(false)
-            .background(Color.accentColor)
 
             // Separator
             Rectangle()
-                .fill(Color.black.opacity(0.2))
-                .frame(width: 1, height: height)
+                .fill(Color.white.opacity(0.35))
+                .frame(width: 1, height: height * 0.5)
 
             // Chevron button
             Button {
@@ -56,11 +54,11 @@ struct SplitButton<PopoverContent: View>: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .background(Color.accentColor)
             .popover(isPresented: $showPopover) {
                 popoverContent()
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .background(Theme.primary)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusLarge, style: .continuous))
     }
 }

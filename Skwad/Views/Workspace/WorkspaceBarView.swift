@@ -141,9 +141,6 @@ struct WorkspaceBarView: View {
         }
         .frame(width: 56)
         .background(Theme.shellSidebar)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Theme.border).frame(width: 1)
-        }
         .sheet(isPresented: $showingNewWorkspaceSheet) {
             WorkspaceSheet()
         }
@@ -251,7 +248,7 @@ struct WorkspaceAvatarView: View {
                 Circle()
                     .fill(status.color)
                     .frame(width: 9, height: 9)
-                    .overlay(Circle().strokeBorder(Theme.shellSidebar, lineWidth: 2))
+                    .overlay(Circle().strokeBorder(Theme.surfaceLowest, lineWidth: 2))
                     .offset(x: 1, y: 1)
             }
         }

@@ -16,10 +16,9 @@ struct ConversationHistoryView: View {
 
             // Section header
             HStack {
-              Text("Conversations".uppercased())
-                    .font(.callout)
-                    .fontWeight(.semibold)
-                    .foregroundColor(Theme.secondaryText)
+              Text("Conversations")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.primaryText)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .semibold))

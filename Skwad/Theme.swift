@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Korus design tokens (korus client/vue/src/styles/variables.css), resolved per light/dark appearance.
 enum Theme {
-    private static func dynamic(light: String, dark: String) -> Color {
+    private static func dynamic(light: String, dark: String, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
         Color(nsColor: NSColor(name: nil, dynamicProvider: { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
-            return NSColor(Color(hex: isDark ? dark : light) ?? .gray)
+            return NSColor(Color(hex: isDark ? dark : light) ?? .gray).withAlphaComponent(isDark ? darkAlpha : lightAlpha)
         }))
     }
 
@@ -27,8 +27,13 @@ enum Theme {
     static let border = dynamic(light: "#DEDEDE", dark: "#323946")
     static let borderStrong = dynamic(light: "#B0B0B0", dark: "#566171")
 
-    static let shellSidebar = surfaceLow
+    static let shellSidebar = dynamic(light: "#FFFFFF", dark: "#15181D", lightAlpha: 0.12, darkAlpha: 0.20)
     static let shellMain = surfaceLowest
+
+    // Gemini's signature blue-to-violet glow, washed over the translucent window.
+    static let glowBlue = dynamic(light: "#4285F4", dark: "#4285F4", lightAlpha: 0.45, darkAlpha: 0.45)
+    static let glowViolet = dynamic(light: "#9B72CB", dark: "#9B72CB", lightAlpha: 0.32, darkAlpha: 0.35)
+    static let glowRose = dynamic(light: "#D96570", dark: "#D96570", lightAlpha: 0.16, darkAlpha: 0.18)
 
     static let selectionBackground = surfaceBase
     static let selectionBorder = Color.clear
@@ -84,4 +89,29 @@ enum TerminalTheme {
             return ["theme", "background", "foreground", "palette"].contains(key)
         }
     }
+}
+
+/// Translucent window backdrop: behind-window blur with Gemini-style radial glows.
+struct GlassBackdrop: View {
+    var body: some View {
+        ZStack {
+            BehindWindowBlur()
+            RadialGradient(colors: [Theme.glowBlue, .clear], center: .topLeading, startRadius: 0, endRadius: 1100)
+            RadialGradient(colors: [Theme.glowViolet, .clear], center: .bottomLeading, startRadius: 0, endRadius: 900)
+            RadialGradient(colors: [Theme.glowRose, .clear], center: .topTrailing, startRadius: 0, endRadius: 700)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+private struct BehindWindowBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.blendingMode = .behindWindow
+        view.material = .underWindowBackground
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }

@@ -381,7 +381,7 @@ struct AgentRowView: View {
                     Circle()
                         .fill(agent.state.color)
                         .frame(width: 10, height: 10)
-                        .overlay(Circle().strokeBorder(Theme.shellSidebar, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(Theme.surfaceLowest, lineWidth: 2))
                         .offset(x: 2, y: 2)
                 }
             }
