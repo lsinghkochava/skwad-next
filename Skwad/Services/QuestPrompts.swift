@@ -85,6 +85,24 @@ enum QuestPrompts {
         "Skwad: \(worker) is blocked\(number.map { " on ticket #\($0)" } ?? ""):\n\n\(message)\n\nAnswer them with send-message."
     }
 
+    static func fixFindings(_ findings: [QuestFinding], quest: Quest, worktree: QuestWorktree) -> String {
+        let list = findings.map { finding in
+            let location = finding.file.map { " (\($0)\(finding.line.map { ":\($0)" } ?? ""))" } ?? ""
+            return "- findingId \(finding.id) [\(finding.priority.rawValue)] \(finding.title)\(location)\n  \(finding.body)"
+        }.joined(separator: "\n")
+        return """
+        Skwad: the quest lead's review of "\(quest.title)" found problems in this repository, and the user selected these to fix:
+
+        \(list)
+
+        Work in \(worktree.path). Fix only these findings, commit locally (no push, merge or pull request), then call update-quest-finding with status "fixed" and evidence (what changed and which checks passed) for each one before you stop. Anything not marked fixed when you stop goes back to the review.
+        """
+    }
+
+    static let rereview = """
+        Skwad: the selected findings were fixed. Review the quest again: verify each fix, look for regressions, report new problems with report-quest-finding, rewrite the review summary with write-quest-artifact (stage "review"), then call submit-quest-stage.
+        """
+
     static func stageStarted(_ stage: QuestStage, quest: Quest) -> String {
         "Skwad: \"\(quest.title)\" moved to \(stage.title).\n\n\(stageInstructions(stage))"
     }

@@ -8,6 +8,8 @@ protocol QuestToolPort: Sendable {
     func upsertTicket(agentId: UUID, ticketId: String?, title: String, body: String, repositoryPath: String, dependsOn: [String]) async throws -> QuestTicket
     func completeTicket(agentId: UUID, ticketId: String, summary: String, changes: String, tests: String) async throws -> TicketEvidence
     func reportBlocker(agentId: UUID, message: String) async throws
+    func reportFinding(agentId: UUID, priority: FindingPriority, title: String, body: String, repositoryPath: String, file: String?, line: Int?) async throws -> QuestFinding
+    func markFindingFixed(agentId: UUID, findingId: String, evidence: String) async throws
 }
 
 final class QuestPortWrapper: QuestToolPort, @unchecked Sendable {
@@ -52,6 +54,18 @@ final class QuestPortWrapper: QuestToolPort, @unchecked Sendable {
     func reportBlocker(agentId: UUID, message: String) async throws {
         let quests = try await orchestrator()
         try await MainActor.run { try quests.reportBlocker(agentId: agentId, message: message) }
+    }
+
+    func reportFinding(agentId: UUID, priority: FindingPriority, title: String, body: String, repositoryPath: String, file: String?, line: Int?) async throws -> QuestFinding {
+        let quests = try await orchestrator()
+        return try await MainActor.run {
+            try quests.reportFinding(agentId: agentId, priority: priority, title: title, body: body, repositoryPath: repositoryPath, file: file, line: line)
+        }
+    }
+
+    func markFindingFixed(agentId: UUID, findingId: String, evidence: String) async throws {
+        let quests = try await orchestrator()
+        try await MainActor.run { try quests.markFindingFixed(agentId: agentId, findingId: findingId, evidence: evidence) }
     }
 }
 
@@ -108,6 +122,29 @@ extension MCPToolHandler {
                     "agentId": agentId,
                     "message": PropertySchema(type: "string", description: "What blocks you and what you need"),
                 ], required: ["agentId", "message"])
+            ),
+            ToolDefinition(
+                name: MCPToolName.reportQuestFinding.rawValue,
+                description: "Quest lead only, during Review: report one problem as soon as you find it.",
+                inputSchema: ToolInputSchema(properties: [
+                    "agentId": agentId,
+                    "priority": .oneOf(FindingPriority.allCases.map(\.rawValue), description: "p0 = must fix (broken, unsafe), p3 = nice to have"),
+                    "title": PropertySchema(type: "string", description: "Short problem statement"),
+                    "body": PropertySchema(type: "string", description: "What is wrong, why it matters, and the expected fix"),
+                    "repositoryPath": PropertySchema(type: "string", description: "Quest repository the problem is in"),
+                    "file": PropertySchema(type: "string", description: "File path, when known"),
+                    "line": PropertySchema(type: "integer", description: "Line number, when known"),
+                ], required: ["agentId", "priority", "title", "body", "repositoryPath"])
+            ),
+            ToolDefinition(
+                name: MCPToolName.updateQuestFinding.rawValue,
+                description: "Quest worker: mark a finding you were asked to fix as fixed, after committing the fix locally.",
+                inputSchema: ToolInputSchema(properties: [
+                    "agentId": agentId,
+                    "findingId": PropertySchema(type: "string", description: "The findingId from your instructions"),
+                    "status": .oneOf(["fixed"], description: "Only \"fixed\" is accepted"),
+                    "evidence": PropertySchema(type: "string", description: "What changed and which checks passed"),
+                ], required: ["agentId", "findingId", "status", "evidence"])
             ),
             ToolDefinition(
                 name: MCPToolName.submitQuestStage.rawValue,
@@ -173,6 +210,27 @@ extension MCPToolHandler {
                 }
                 try await port.reportBlocker(agentId: agent.id, message: message)
                 return successResult(QuestAcknowledgement(ok: true, message: "Sent to the quest lead. Wait for their answer."))
+            case .reportQuestFinding:
+                guard let priority = (arguments["priority"] as? String).flatMap(FindingPriority.init(rawValue:)) else {
+                    return errorResult("priority must be one of p0, p1, p2, p3")
+                }
+                guard let title = arguments["title"] as? String, let repositoryPath = arguments["repositoryPath"] as? String else {
+                    return errorResult("Missing required parameters: title, repositoryPath")
+                }
+                let finding = try await port.reportFinding(
+                    agentId: agent.id, priority: priority, title: title, body: (arguments["body"] as? String) ?? "",
+                    repositoryPath: repositoryPath,
+                    file: (arguments["file"] as? String).flatMap { $0.isEmpty ? nil : $0 },
+                    line: (arguments["line"] as? Int) ?? (arguments["line"] as? String).flatMap(Int.init)
+                )
+                return successResult(finding)
+            case .updateQuestFinding:
+                guard (arguments["status"] as? String) == "fixed" else { return errorResult("status must be \"fixed\"") }
+                guard let findingId = arguments["findingId"] as? String, !findingId.isEmpty else {
+                    return errorResult("Missing required parameter: findingId")
+                }
+                try await port.markFindingFixed(agentId: agent.id, findingId: findingId, evidence: (arguments["evidence"] as? String) ?? "")
+                return successResult(QuestAcknowledgement(ok: true, message: "Marked fixed."))
             case .submitQuestStage:
                 let summary = (arguments["summary"] as? String) ?? ""
                 try await port.submitStage(agentId: agent.id, summary: summary)

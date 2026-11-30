@@ -217,7 +217,7 @@ actor MCPToolHandler {
             return await handleDisplayMarkdown(arguments)
         case .viewMermaid:
             return await handleViewMermaid(arguments)
-        case .getQuestContext, .writeQuestArtifact, .submitQuestStage, .upsertQuestTicket, .completeQuestTicket, .reportQuestBlocker:
+        case .getQuestContext, .writeQuestArtifact, .submitQuestStage, .upsertQuestTicket, .completeQuestTicket, .reportQuestBlocker, .reportQuestFinding, .updateQuestFinding:
             return await handleQuestTool(toolName, arguments)
         }
     }

@@ -85,6 +85,9 @@ struct QuestFinding: Codable, Identifiable, Equatable {
     var selected: Bool
     var state: FindingState
     var evidence: String?
+    /// The worker fixing it, and its worktree HEAD when the fix started; a fix needs commits after it.
+    var assignedAgentId: UUID?
+    var fixStartSha: String?
 }
 
 struct QuestWorktree: Codable, Equatable {
