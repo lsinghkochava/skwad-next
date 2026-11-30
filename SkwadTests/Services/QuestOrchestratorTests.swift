@@ -43,6 +43,16 @@ final class FakeQuestGit: QuestGit {
     func head(in path: String) -> String? { commitsByPath[path]?.first }
 
     func commit(_ sha: String, in path: String) { commitsByPath[path, default: []].insert(sha, at: 0) }
+
+    var merged: [(branch: String, path: String)] = []
+    var conflictingPaths: Set<String> = []
+
+    func currentBranch(in path: String) -> String? { "main" }
+    func hasUncommittedChanges(in path: String) -> Bool { false }
+    func merge(branch: String, into path: String) throws {
+        if conflictingPaths.contains(path) { throw QuestGitError.conflicts(base: "main") }
+        merged.append((branch, path))
+    }
 }
 
 @MainActor
@@ -386,5 +396,32 @@ final class QuestOrchestratorTests: XCTestCase {
         try orchestrator.approve(quest.id)
         XCTAssertEqual(orchestrator.quests[0].stage, .ship)
         XCTAssertEqual(orchestrator.quests[0].deliveries.map(\.repositoryPath), ["/src/api", "/src/web"])
+    }
+
+    // MARK: - Ship
+
+    func testMergingEveryRepositoryCompletesTheQuestAndConflictsGoToTheWorker() throws {
+        let (quest, leadId, apiWorker) = try questInReview()
+        try orchestrator.writeArtifact(agentId: leadId, stage: .review, content: "Looks good")
+        try orchestrator.approve(quest.id)
+        git.conflictingPaths = ["/src/web"]
+
+        try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/api")
+        XCTAssertEqual(git.merged.map(\.path), ["/src/api"])
+        XCTAssertTrue(git.merged[0].branch.hasPrefix("quest/"))
+        XCTAssertFalse(orchestrator.quests[0].completed)
+
+        XCTAssertThrowsError(try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/web")) {
+            XCTAssertEqual($0 as? QuestGitError, .conflicts(base: "main"))
+        }
+        let webWorker = host.added.last!.id
+        XCTAssertTrue(host.injected.last { $0.agentId == webWorker }?.text.contains("git merge main") ?? false)
+        XCTAssertFalse(orchestrator.quests[0].deliveries.first { $0.repositoryPath == "/src/web" }!.merged)
+        XCTAssertNotEqual(webWorker, apiWorker)
+
+        git.conflictingPaths = []
+        try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/web")
+        XCTAssertTrue(orchestrator.quests[0].completed)
+        XCTAssertTrue(orchestrator.quests[0].isShipped)
     }
 }
