@@ -432,6 +432,7 @@ final class AgentManager {
             resumeSessionId: agent.resumeSessionId,
             forkSession: agent.forkSession,
             initialPrompt: agent.initialPrompt,
+            additionalDirectories: agent.additionalDirectories,
             activityTracking: tracking,
             idleTimeout: idleTimeout,
             onStatusChange: { [weak self] status, source in
@@ -654,12 +655,14 @@ final class AgentManager {
         resumeSessionId: String? = nil,
         forkSession: Bool = false,
         personaId: UUID? = nil,
-        initialPrompt: String? = nil
+        initialPrompt: String? = nil,
+        additionalDirectories: [String] = []
     ) -> UUID? {
         var agent = Agent(folder: folder, avatar: avatar, agentType: agentType, createdBy: createdBy, isCompanion: isCompanion, shellCommand: shellCommand, personaId: personaId)
         agent.resumeSessionId = resumeSessionId
         agent.forkSession = forkSession
         agent.initialPrompt = initialPrompt
+        agent.additionalDirectories = additionalDirectories
         if let name = name {
             agent.name = name
         }
@@ -1244,8 +1247,8 @@ final class AgentManager {
 }
 
 extension AgentManager: QuestAgentHost {
-    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String) -> UUID? {
-        addAgent(folder: folder, name: name, agentType: agentType, initialPrompt: initialPrompt)
+    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String, additionalDirectories: [String]) -> UUID? {
+        addAgent(folder: folder, name: name, agentType: agentType, initialPrompt: initialPrompt, additionalDirectories: additionalDirectories)
     }
 
     func focusAgent(_ agentId: UUID) {

@@ -16,7 +16,7 @@ struct TerminalCommandBuilder {
   ///   - agentId: The agent's UUID for inline registration (optional)
   ///   - shellCommand: Optional command to run for shell agent type
   /// - Returns: The complete agent command with all arguments
-  static func buildAgentCommand(for agentType: String, settings: AppSettings, agentId: UUID? = nil, shellCommand: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, persona: Persona? = nil, initialPrompt: String? = nil) -> String {
+  static func buildAgentCommand(for agentType: String, settings: AppSettings, agentId: UUID? = nil, shellCommand: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, persona: Persona? = nil, initialPrompt: String? = nil, additionalDirectories: [String] = []) -> String {
     // Shell type: return custom command or empty
     if agentType == "shell" {
       return shellCommand ?? ""
@@ -48,6 +48,12 @@ struct TerminalCommandBuilder {
       }
     }
     
+    if agentType == "claude" {
+      for directory in additionalDirectories {
+        fullCommand += " --add-dir \"\(shellEscape(directory))\""
+      }
+    }
+
     // Add user-provided options first (e.g., --settings)
     if !userOpts.isEmpty {
       fullCommand += " \(userOpts)"

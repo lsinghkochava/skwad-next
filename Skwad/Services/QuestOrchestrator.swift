@@ -5,7 +5,7 @@ import os
 /// The agent operations a quest needs, so the orchestrator can be tested without terminals.
 @MainActor
 protocol QuestAgentHost: AnyObject {
-    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String) -> UUID?
+    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String, additionalDirectories: [String]) -> UUID?
     func injectText(_ text: String, for agentId: UUID)
     func focusAgent(_ agentId: UUID)
 }
@@ -91,7 +91,7 @@ final class QuestOrchestrator {
         guard !title.isEmpty, let leadFolder = repositoryPaths.first else { return nil }
         var quest = Quest(workspaceId: workspaceId, title: title, repositoryPaths: repositoryPaths, now: now())
         quest.details = description
-        guard let leadId = host?.addQuestAgent(folder: leadFolder, name: "Quest lead · \(title)", agentType: agentType, initialPrompt: QuestPrompts.leadKickoff(quest)) else { return nil }
+        guard let leadId = host?.addQuestAgent(folder: leadFolder, name: "Quest lead · \(title)", agentType: agentType, initialPrompt: QuestPrompts.leadKickoff(quest), additionalDirectories: Array(repositoryPaths.dropFirst())) else { return nil }
         quest.leadAgentId = leadId
         quest.runs.append(newRun(stage: .requirements, agentId: leadId))
         commit(quest)

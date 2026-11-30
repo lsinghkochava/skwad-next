@@ -7,6 +7,8 @@ struct NewQuestSheet: View {
     @State private var title = ""
     @State private var selectedRepositories: Set<String> = []
     @State private var agentType = "claude"
+    @State private var addedRepositories: [String] = []
+    @State private var repositoryError: String?
 
     /// The repositories a quest can target: the folders of this workspace's agents.
     static func repositories(from agents: [Agent]) -> [String] {
@@ -14,7 +16,10 @@ struct NewQuestSheet: View {
         return agents.filter { !$0.isCompanion && !$0.isShell }.map(\.folder).filter { seen.insert($0).inserted }
     }
 
-    private var repositories: [String] { Self.repositories(from: agentManager.currentWorkspaceAgents) }
+    private var repositories: [String] {
+        let workspace = Self.repositories(from: agentManager.currentWorkspaceAgents)
+        return workspace + addedRepositories.filter { !workspace.contains($0) }
+    }
     private var orderedSelection: [String] { repositories.filter(selectedRepositories.contains) }
 
     var body: some View {
@@ -37,9 +42,9 @@ struct NewQuestSheet: View {
                     Text("Claude Code").tag("claude")
                     Text("Codex").tag("codex")
                 }
-                Section("Repositories") {
+                Section {
                     if repositories.isEmpty {
-                        Text("Add an agent for each repository to this workspace first.")
+                        Text("Add the repositories this quest touches.")
                             .foregroundColor(Theme.secondaryText)
                     }
                     ForEach(repositories, id: \.self) { path in
@@ -52,6 +57,20 @@ struct NewQuestSheet: View {
                                 Text(path).font(.system(size: 11)).foregroundColor(Theme.secondaryText)
                             }
                         }
+                    }
+                } header: {
+                    HStack {
+                        Text("Repositories")
+                        Spacer()
+                        Button("Add repository…", action: chooseRepository)
+                            .buttonStyle(.borderless)
+                    }
+                } footer: {
+                    if let repositoryError {
+                        Text(repositoryError).foregroundColor(Theme.error)
+                    } else if orderedSelection.count > 1 {
+                        Text("The lead starts in \(URL(fileURLWithPath: orderedSelection[0]).lastPathComponent) and can read the other repositories.")
+                            .foregroundColor(Theme.secondaryText)
                     }
                 }
             }
@@ -75,6 +94,24 @@ struct NewQuestSheet: View {
         .frame(width: 560, height: 640)
         .onAppear {
             if repositories.count == 1 { selectedRepositories = Set(repositories) }
+        }
+    }
+
+    private func chooseRepository() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return }
+        repositoryError = nil
+        for url in panel.urls {
+            guard GitWorktreeManager.shared.isGitRepo(url.path) else {
+                repositoryError = "\(url.lastPathComponent) is not a git repository."
+                continue
+            }
+            if !repositories.contains(url.path) { addedRepositories.append(url.path) }
+            selectedRepositories.insert(url.path)
         }
     }
 }
