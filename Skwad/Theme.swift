@@ -10,6 +10,7 @@ enum Theme {
     }
 
     static let primary = dynamic(light: "#1B4FB2", dark: "#7DA6FF")
+    static let onPrimary = dynamic(light: "#FFFFFF", dark: "#081B3F")
     static let primaryContainer = dynamic(light: "#EFF4FF", dark: "#17356E")
     static let onPrimaryContainer = dynamic(light: "#1E4B97", dark: "#C9DBFF")
     static let success = dynamic(light: "#079669", dark: "#5ED9A6")
@@ -48,7 +49,7 @@ enum Theme {
     static let unfocusedHeaderOpacity: Double = 0.7
 }
 
-/// Terminal palettes matched to the Korus surfaces, handed to Ghostty as `theme = light:…,dark:…`.
+/// Terminal palettes matched to the Korus surfaces; Skwad hands Ghostty the one for the current appearance.
 enum TerminalTheme {
     struct Palette {
         let background: String
