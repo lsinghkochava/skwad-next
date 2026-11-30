@@ -44,10 +44,10 @@ actor AgentCoordinator: AgentCoordinatorProtocol {
     // Agent data provider - queried through async boundaries
     private var agentDataProvider: AgentDataProvider?
 
-    private(set) var missionPort: MissionToolPort?
+    private(set) var questPort: QuestToolPort?
 
-    func setMissionPort(_ port: MissionToolPort?) {
-        missionPort = port
+    func setQuestPort(_ port: QuestToolPort?) {
+        questPort = port
     }
 
     private init() {}
@@ -63,7 +63,7 @@ actor AgentCoordinator: AgentCoordinatorProtocol {
         // Create a wrapper that safely queries the MainActor-isolated AgentManager
         let wrapper = AgentManagerWrapper(manager: manager)
         agentDataProvider = wrapper
-        missionPort = MissionPortWrapper(manager: manager)
+        questPort = QuestPortWrapper(manager: manager)
     }
 
     // MARK: - Agent Operations

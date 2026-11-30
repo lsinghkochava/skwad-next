@@ -182,7 +182,7 @@ struct TerminalCommandBuilder {
       if isResume {
         return #" --append-system-prompt "\#(systemPrompt)""#
       }
-      // Claude registers through hooks, so a mission prompt can replace the registration request.
+      // Claude registers through hooks, so a quest prompt can replace the registration request.
       let userPrompt = initialPrompt.map { promptFileReference($0) } ?? registrationUserPrompt
       return #" --append-system-prompt "\#(systemPrompt)" "\#(userPrompt)""#
       

@@ -33,7 +33,7 @@ final class AgentManager {
     // All agents across all workspaces
     var agents: [Agent] = []
 
-    let missions = MissionOrchestrator(host: nil)
+    let quests = QuestOrchestrator(host: nil)
 
     /// Callback to open a detached workspace window (set by SkwadApp)
     var openDetachedWindow: ((UUID) -> Void)?
@@ -68,7 +68,7 @@ final class AgentManager {
     private let gitStatsQueue = DispatchQueue(label: "AgentManager.gitStats", qos: .utility)
 
     init() {
-        missions.attach(host: self)
+        quests.attach(host: self)
         guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
         if settings.restoreLayoutOnLaunch {
             agents = settings.loadSavedAgents()
@@ -1100,7 +1100,7 @@ final class AgentManager {
     }
 
     func selectAgent(_ agentId: UUID, skipCompanionLayout: Bool = false) {
-        missions.activeMissionId = nil
+        quests.activeQuestId = nil
         // Rule 1: Agent has companions and pane 0 is focused → companion layout
         if !skipCompanionLayout && !companions(of: agentId).isEmpty && focusedPaneIndex == 0 {
             applyCompanionLayout(for: agentId)
@@ -1243,8 +1243,8 @@ final class AgentManager {
     }
 }
 
-extension AgentManager: MissionAgentHost {
-    func addMissionAgent(folder: String, name: String, agentType: String, initialPrompt: String) -> UUID? {
+extension AgentManager: QuestAgentHost {
+    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String) -> UUID? {
         addAgent(folder: folder, name: name, agentType: agentType, initialPrompt: initialPrompt)
     }
 

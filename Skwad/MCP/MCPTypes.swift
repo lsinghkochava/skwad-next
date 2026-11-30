@@ -377,10 +377,10 @@ final class PropertySchema: Codable {
 // MARK: - MCP Tool Names
 
 enum MCPToolName: String {
-    case getMissionContext = "get-mission-context"
-    case writeMissionArtifact = "write-mission-artifact"
-    case submitMissionStage = "submit-mission-stage"
-    case upsertMissionTicket = "upsert-mission-ticket"
+    case getQuestContext = "get-quest-context"
+    case writeQuestArtifact = "write-quest-artifact"
+    case submitQuestStage = "submit-quest-stage"
+    case upsertQuestTicket = "upsert-quest-ticket"
     case registerAgent = "register-agent"
     case listAgents = "list-agents"
     case sendMessage = "send-message"

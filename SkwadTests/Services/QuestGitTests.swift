@@ -1,11 +1,11 @@
 import XCTest
 @testable import Skwad
 
-final class MissionGitTests: XCTestCase {
+final class QuestGitTests: XCTestCase {
     private var root: URL!
 
     override func setUp() {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("MissionGitTests-\(UUID().uuidString)")
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("QuestGitTests-\(UUID().uuidString)")
     }
 
     override func tearDown() {
@@ -34,14 +34,14 @@ final class MissionGitTests: XCTestCase {
         try git(["commit", "-q", "--allow-empty", "-m", "initial"], in: repo)
         let head = try git(["rev-parse", "HEAD"], in: repo)
 
-        let path = root.appendingPathComponent("api-mission").path
-        let base = try LiveMissionGit().createWorktree(repoPath: repo.path, branch: "mission/csv-ab12", path: path)
+        let path = root.appendingPathComponent("api-quest").path
+        let base = try LiveQuestGit().createWorktree(repoPath: repo.path, branch: "quest/csv-ab12", path: path)
         XCTAssertEqual(base, head)
-        XCTAssertEqual(LiveMissionGit().commits(in: path, since: base), [])
+        XCTAssertEqual(LiveQuestGit().commits(in: path, since: base), [])
 
         try git(["commit", "-q", "--allow-empty", "-m", "ticket work"], in: URL(fileURLWithPath: path))
         let work = try git(["rev-parse", "HEAD"], in: URL(fileURLWithPath: path))
-        XCTAssertEqual(LiveMissionGit().commits(in: path, since: base), [work])
+        XCTAssertEqual(LiveQuestGit().commits(in: path, since: base), [work])
         XCTAssertEqual(try git(["rev-parse", "HEAD"], in: repo), head, "the primary checkout is untouched")
     }
 }

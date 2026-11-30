@@ -1,18 +1,18 @@
 import Foundation
 import os
 
-/// One JSON file per mission, so a corrupt or hand-edited file only loses that mission.
-struct MissionStore {
-    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.kochava.skwad", category: "MissionStore")
+/// One JSON file per quest, so a corrupt or hand-edited file only loses that quest.
+struct QuestStore {
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.kochava.skwad", category: "QuestStore")
 
     let directory: URL
 
     static var defaultDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Skwad/missions", isDirectory: true)
+            .appendingPathComponent("Skwad/quests", isDirectory: true)
     }
 
-    init(directory: URL = MissionStore.defaultDirectory) {
+    init(directory: URL = QuestStore.defaultDirectory) {
         self.directory = directory
     }
 
@@ -28,18 +28,18 @@ struct MissionStore {
         directory.appendingPathComponent("\(id.uuidString).json")
     }
 
-    func save(_ mission: Mission) throws {
+    func save(_ quest: Quest) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try Self.encoder.encode(mission).write(to: fileURL(for: mission.id), options: .atomic)
+        try Self.encoder.encode(quest).write(to: fileURL(for: quest.id), options: .atomic)
     }
 
-    func loadAll() -> [Mission] {
+    func loadAll() -> [Quest] {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         return files.filter { $0.pathExtension == "json" }.compactMap { url in
             do {
-                return try Self.decoder.decode(Mission.self, from: Data(contentsOf: url))
+                return try Self.decoder.decode(Quest.self, from: Data(contentsOf: url))
             } catch {
-                Self.logger.error("Skipping unreadable mission \(url.lastPathComponent): \(error.localizedDescription)")
+                Self.logger.error("Skipping unreadable quest \(url.lastPathComponent): \(error.localizedDescription)")
                 return nil
             }
         }

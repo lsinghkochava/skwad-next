@@ -144,7 +144,7 @@ actor MCPToolHandler {
                     required: ["agentId", "source"]
                 )
             )
-        ] + missionToolDefinitions()
+        ] + questToolDefinitions()
     }
 
     private func createAgentToolDefinition() -> ToolDefinition {
@@ -217,8 +217,8 @@ actor MCPToolHandler {
             return await handleDisplayMarkdown(arguments)
         case .viewMermaid:
             return await handleViewMermaid(arguments)
-        case .getMissionContext, .writeMissionArtifact, .submitMissionStage, .upsertMissionTicket:
-            return await handleMissionTool(toolName, arguments)
+        case .getQuestContext, .writeQuestArtifact, .submitQuestStage, .upsertQuestTicket:
+            return await handleQuestTool(toolName, arguments)
         }
     }
 
