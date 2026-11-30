@@ -33,6 +33,8 @@ final class AgentManager {
     // All agents across all workspaces
     var agents: [Agent] = []
 
+    let missions = MissionOrchestrator(host: nil)
+
     /// Callback to open a detached workspace window (set by SkwadApp)
     var openDetachedWindow: ((UUID) -> Void)?
 
@@ -66,6 +68,7 @@ final class AgentManager {
     private let gitStatsQueue = DispatchQueue(label: "AgentManager.gitStats", qos: .utility)
 
     init() {
+        missions.attach(host: self)
         guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
         if settings.restoreLayoutOnLaunch {
             agents = settings.loadSavedAgents()
@@ -1236,5 +1239,15 @@ final class AgentManager {
             agents[index].mermaidSource = nil
             agents[index].mermaidTitle = nil
         }
+    }
+}
+
+extension AgentManager: MissionAgentHost {
+    func addMissionAgent(folder: String, name: String, agentType: String, initialPrompt: String) -> UUID? {
+        addAgent(folder: folder, name: name, agentType: agentType, initialPrompt: initialPrompt)
+    }
+
+    func focusAgent(_ agentId: UUID) {
+        selectAgent(agentId)
     }
 }
