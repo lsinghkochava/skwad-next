@@ -261,7 +261,8 @@ struct CreateMenu: View {
                 .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLowest))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .focusable(false)
