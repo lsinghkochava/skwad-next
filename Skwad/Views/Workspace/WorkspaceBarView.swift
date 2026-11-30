@@ -10,6 +10,8 @@ struct WorkspaceBarView: View {
     @Binding var sidebarVisible: Bool
 
     @State private var showingNewWorkspaceSheet = false
+    @State private var showingNewAgentSheet = false
+    @State private var showingNewQuestSheet = false
     @State private var workspaceToEdit: Workspace?
     @State private var workspaceToRestart: Workspace?
     @State private var workspaceToClose: Workspace?
@@ -119,24 +121,11 @@ struct WorkspaceBarView: View {
                     }
                 }
 
-                // Add workspace button
-                Button(action: { showingNewWorkspaceSheet = true }) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .light))
-                        .foregroundColor(Theme.secondaryText)
-                        .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
-                        .contentShape(RoundedRectangle(cornerRadius: Theme.radiusLarge))
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                                .fill(Theme.surfaceLowest)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                                .strokeBorder(Theme.border, lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
+                CreateMenu(
+                    onNewAgent: { showingNewAgentSheet = true },
+                    onNewQuest: { showingNewQuestSheet = true },
+                    onNewWorkspace: { showingNewWorkspaceSheet = true }
+                )
             }
             .padding(.horizontal, 10)
         }
@@ -148,6 +137,12 @@ struct WorkspaceBarView: View {
         .background(Theme.shellSidebar)
         .sheet(isPresented: $showingNewWorkspaceSheet) {
             WorkspaceSheet()
+        }
+        .sheet(isPresented: $showingNewAgentSheet) {
+            AgentSheet()
+        }
+        .sheet(isPresented: $showingNewQuestSheet) {
+            NewQuestSheet()
         }
         .sheet(item: $workspaceToEdit) { workspace in
             WorkspaceSheet(workspace: workspace)
@@ -225,6 +220,54 @@ struct WorkspaceBarView: View {
 }
 
 // MARK: - Workspace Avatar View
+
+/// The one place to create things: agents, quests, workspaces, or a saved bench agent.
+struct CreateMenu: View {
+    @Environment(AgentManager.self) private var agentManager
+    @ObservedObject private var settings = AppSettings.shared
+    let onNewAgent: () -> Void
+    let onNewQuest: () -> Void
+    let onNewWorkspace: () -> Void
+
+    var body: some View {
+        Menu {
+            Button("New Agent…", systemImage: "person.badge.plus", action: onNewAgent)
+            Button("New Quest…", systemImage: "flag.checkered", action: onNewQuest)
+                .disabled(agentManager.attachedWorkspaces.isEmpty)
+            Button("New Workspace…", systemImage: "square.stack", action: onNewWorkspace)
+            if !settings.benchAgents.isEmpty {
+                Divider()
+                Menu("From Bench") {
+                    ForEach(settings.benchAgents) { benchAgent in
+                        Button("\(benchAgent.avatar) \(benchAgent.name)") {
+                            agentManager.deployBenchAgent(benchAgent)
+                        }
+                    }
+                    Divider()
+                    Menu("Remove from Bench") {
+                        ForEach(settings.benchAgents) { benchAgent in
+                            Button("\(benchAgent.avatar) \(benchAgent.name)", role: .destructive) {
+                                settings.removeFromBench(benchAgent)
+                            }
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 15, weight: .light))
+                .foregroundColor(Theme.secondaryText)
+                .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
+                .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLowest))
+                .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .focusable(false)
+        .help("New agent, quest or workspace")
+    }
+}
 
 struct ThemeToggleButton: View {
     @ObservedObject private var settings = AppSettings.shared
