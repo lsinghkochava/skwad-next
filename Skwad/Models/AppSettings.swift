@@ -128,7 +128,7 @@ enum AppearanceMode: String, CaseIterable {
 
     var footerDescription: String {
         switch self {
-        case .auto: return "Derives color scheme from terminal background color."
+        case .auto: return "Follows the background in your Ghostty config, or macOS when it sets none."
         case .system: return "Follows your macOS system appearance setting."
         case .light: return "Always use light appearance."
         case .dark: return "Always use dark appearance."
@@ -140,7 +140,7 @@ class AppSettings: ObservableObject {
     static let shared = AppSettings()
 
     // Appearance
-    @AppStorage("appearanceMode") var appearanceMode: String = "auto" {
+    @AppStorage("appearanceMode") var appearanceMode: String = "light" {
         didSet { applyAppearance() }
     }
 
@@ -151,9 +151,12 @@ class AppSettings: ObservableObject {
         
         switch AppearanceMode(rawValue: appearanceMode) {
         case .auto:
-            // Determine appearance from terminal background color
-            let bgColor = terminalSurfaceColor
-            NSApp.appearance = NSAppearance(named: bgColor.isLight ? .aqua : .darkAqua)
+            // Skwad's own terminal palettes follow the app, so only a user-chosen background can lead.
+            if let background = ghosttyBackgroundColor {
+                NSApp.appearance = NSAppearance(named: background.isLight ? .aqua : .darkAqua)
+            } else {
+                NSApp.appearance = nil
+            }
         case .light:
             NSApp.appearance = NSAppearance(named: .aqua)
         case .dark:

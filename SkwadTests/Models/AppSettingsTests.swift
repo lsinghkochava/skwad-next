@@ -645,4 +645,22 @@ final class AppSettingsTests: XCTestCase {
 
         settings.personas = originalPersonas
     }
+
+    // MARK: - Terminal Theme
+
+    func testGhosttyThemeFileWritesColorsAndFullPalette() {
+        let file = TerminalTheme.ghosttyThemeFile(TerminalTheme.light)
+        XCTAssertTrue(file.contains("background = #FFFFFF\n"))
+        XCTAssertTrue(file.contains("foreground = #0D0D0D\n"))
+        XCTAssertTrue(file.contains("palette = 0=#24292F\n"))
+        XCTAssertTrue(file.contains("palette = 15=#8C959F\n"))
+        XCTAssertEqual(file.components(separatedBy: "palette = ").count - 1, 16)
+    }
+
+    func testUserGhosttyColorsWinOverSkwadThemes() {
+        XCTAssertTrue(TerminalTheme.userConfigSetsColors("font-size = 14\ntheme = Dracula"))
+        XCTAssertTrue(TerminalTheme.userConfigSetsColors("background=#000000"))
+        XCTAssertFalse(TerminalTheme.userConfigSetsColors("font-size = 14\n# background = #000000\nbackground-opacity = 0.9"))
+        XCTAssertFalse(TerminalTheme.userConfigSetsColors(""))
+    }
 }
