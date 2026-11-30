@@ -123,7 +123,7 @@ struct MermaidPanelView: View {
                 } label: {
                     Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .frame(width: 12)
                         .contentShape(Rectangle())
                 }
@@ -159,7 +159,7 @@ struct MermaidPanelView: View {
                         zoomLevel = max(0.25, zoomLevel - 0.25)
                     } label: {
                         Image(systemName: "minus.magnifyingglass")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Theme.secondaryText)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
@@ -171,7 +171,7 @@ struct MermaidPanelView: View {
                         zoomLevel = min(4.0, zoomLevel + 0.25)
                     } label: {
                         Image(systemName: "plus.magnifyingglass")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Theme.secondaryText)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
@@ -185,7 +185,7 @@ struct MermaidPanelView: View {
                     showThemePicker.toggle()
                 } label: {
                     Image(systemName: "paintpalette")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .frame(width: 24, height: 24)
                         .contentShape(Rectangle())
                 }
@@ -200,7 +200,7 @@ struct MermaidPanelView: View {
                 onClose()
             } label: {
                 Image(systemName: "xmark")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .buttonStyle(.plain)
             .help("Close")
@@ -233,7 +233,7 @@ struct MermaidPanelView: View {
                                 Spacer()
                                 if option == selectedTheme {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.accentColor)
+                                        .foregroundColor(Theme.primary)
                                         .font(.caption)
                                 }
                             }
@@ -280,13 +280,13 @@ struct MermaidPanelView: View {
         VStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle)
-                .foregroundColor(.orange)
+                .foregroundColor(Theme.warning)
             Text("Failed to render diagram")
                 .font(.headline)
                 .foregroundColor(.primary)
             Text(message)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
         }

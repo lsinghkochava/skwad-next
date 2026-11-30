@@ -31,7 +31,7 @@ struct NewWorktreeSheet: View {
                     .fontWeight(.semibold)
                 Text("Create a worktree for \(repo.name)")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.top, 20)
             .padding(.bottom, 12)
@@ -68,9 +68,9 @@ struct NewWorktreeSheet: View {
                     Section {
                         HStack {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundColor(.orange)
+                                .foregroundColor(Theme.warning)
                             Text(error)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Theme.secondaryText)
                         }
                     }
                 }

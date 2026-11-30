@@ -124,7 +124,7 @@ struct AgentSheet: View {
                     .fontWeight(.semibold)
                 Text(isEditing ? "Update agent settings" : "Add a new Claude to your skwad")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.top, 20)
             .padding(.bottom, 12)
@@ -161,7 +161,7 @@ struct AgentSheet: View {
 
                             Text("Click to change")
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Theme.secondaryText)
                         }
                     }
                 }
@@ -299,7 +299,7 @@ struct AgentSheet: View {
                                 Text(repo.name)
                                 Spacer()
                                 Text("recent")
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(Theme.secondaryText)
                                     .font(.caption)
                             }
                         }
@@ -310,7 +310,7 @@ struct AgentSheet: View {
                 // All repos (excluding recent)
                 if repoDiscovery.isLoading {
                     Text("Loading repositories...")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                 } else {
                     ForEach(nonRecentRepos) { repo in
                         Button {
@@ -334,7 +334,7 @@ struct AgentSheet: View {
                         .foregroundColor(selectedRepo == nil ? .secondary : .primary)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .font(.caption)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -370,7 +370,7 @@ struct AgentSheet: View {
                             .foregroundColor(selectedWorktree == nil ? .secondary : .primary)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Theme.secondaryText)
                             .font(.caption)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -384,7 +384,7 @@ struct AgentSheet: View {
         if !selectedFolder.isEmpty {
             LabeledContent("Folder") {
                 Text(shortenedPath)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -414,10 +414,10 @@ struct AgentSheet: View {
         if !isEditing {
             HStack(spacing: 6) {
                 Image(systemName: "info.circle")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                 Text("Configure source folder in Settings → General to enable git worktree features")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.vertical, 4)
         }
@@ -684,7 +684,7 @@ struct AvatarPickerView: View {
                             Text(option)
                                 .font(.title3)
                                 .frame(width: 32, height: 32)
-                                .background(selection == option ? Color.accentColor.opacity(0.3) : Color.clear)
+                                .background(selection == option ? Theme.primary.opacity(0.3) : Color.clear)
                                 .cornerRadius(6)
                         }
                     }
@@ -790,7 +790,7 @@ struct ImageCropperSheet: View {
 
             Text("Drag to position, scroll to zoom")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
 
             HStack(spacing: 20) {
                 Button("Cancel") {

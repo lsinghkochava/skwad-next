@@ -28,7 +28,7 @@ struct PersonaSheet: View {
                     .fontWeight(.semibold)
                 Text("Define a persona to shape agent behavior")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.top, 20)
             .padding(.bottom, 12)
@@ -37,7 +37,7 @@ struct PersonaSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Name")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                     TextField("e.g. Kent Beck TDD Expert", text: $name)
                         .textFieldStyle(.roundedBorder)
                 }
@@ -45,7 +45,7 @@ struct PersonaSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Instructions")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                     TextEditor(text: $instructions)
                         .font(.system(.body, design: .monospaced))
                         .frame(minHeight: 120)

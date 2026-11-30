@@ -22,7 +22,7 @@ struct GeneralSettingsView: View {
         Text("Appearance")
       } footer: {
         Text(appearanceFooter)
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
 
       Section {
@@ -33,7 +33,7 @@ struct GeneralSettingsView: View {
       } footer: {
         if settings.keepInMenuBar {
           Text("Closing the window or pressing ⌘Q will hide Skwad to the menu bar. Click the menu bar icon to show the window, Right-click to show the menu.")
-            .foregroundColor(.secondary)
+            .foregroundColor(Theme.secondaryText)
         }
       }
 
@@ -43,7 +43,7 @@ struct GeneralSettingsView: View {
         Text("Notifications")
       } footer: {
         Text("Show a macOS notification when an agent needs your attention (e.g. permission prompt).")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
 
       Section {

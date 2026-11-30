@@ -7,7 +7,7 @@ struct MCPSettingsView: View {
     Form {
       Section {
         Text("The MCP server enables agents to exchange messages and interact with Skwad.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
       } header: {
         Text("About")
@@ -26,7 +26,7 @@ struct MCPSettingsView: View {
         LabeledContent("URL") {
           Text(settings.mcpServerURL)
             .font(.system(.body, design: .monospaced))
-            .foregroundColor(.secondary)
+            .foregroundColor(Theme.secondaryText)
             .textSelection(.enabled)
         }
       } header: {
@@ -42,7 +42,7 @@ struct MCPSettingsView: View {
         Text("Installation Command")
       } footer: {
         Text("Select an agent from the dropdown, then copy and run the command in your terminal to connect it to Skwad's MCP server.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
     }
     .formStyle(.grouped)

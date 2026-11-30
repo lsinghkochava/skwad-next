@@ -13,7 +13,7 @@ struct GitStatsView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle")
                         .font(.system(size: 12))
-                        .foregroundColor(.green.opacity(0.7))
+                        .foregroundColor(Theme.success)
                     Text("No changes")
                         .font(font)
                         .foregroundColor(Theme.secondaryText)
@@ -23,13 +23,13 @@ struct GitStatsView: View {
                     Text("+\(stats.insertions)")
                         .font(monospaced ? font.monospaced() : font)
                         .fontWeight(.medium)
-                        .foregroundColor(.green)
+                        .foregroundColor(Theme.success)
                 }
                 if stats.deletions > 0 {
                     Text("-\(stats.deletions)")
                         .font(monospaced ? font.monospaced() : font)
                         .fontWeight(.medium)
-                        .foregroundColor(.red)
+                        .foregroundColor(Theme.error)
                 }
                 Text("\(stats.files) file\(stats.files == 1 ? "" : "s")")
                     .font(font)

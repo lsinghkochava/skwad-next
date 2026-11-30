@@ -112,11 +112,11 @@ struct MarkdownPanelView: View {
             // Selected text preview
             HStack {
                 Image(systemName: "text.quote")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                     .font(.caption)
                 Text(selectedText ?? "")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                     .lineLimit(2)
                     .truncationMode(.tail)
                 Spacer()
@@ -161,7 +161,7 @@ struct MarkdownPanelView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
 
                 Button("Comment") {
                     submitComment()
@@ -210,7 +210,7 @@ struct MarkdownPanelView: View {
                 } label: {
                     Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .frame(width: 12)
                         .contentShape(Rectangle())
                 }
@@ -253,7 +253,7 @@ struct MarkdownPanelView: View {
                         .foregroundColor(.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.green.opacity(0.8))
+                        .background(Theme.success)
                         .cornerRadius(4)
                     }
                     .buttonStyle(.plain)
@@ -271,7 +271,7 @@ struct MarkdownPanelView: View {
                         .foregroundColor(.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.blue.opacity(0.7))
+                        .background(Theme.primary)
                         .cornerRadius(4)
                     }
                     .buttonStyle(.plain)
@@ -289,7 +289,7 @@ struct MarkdownPanelView: View {
                         .foregroundColor(.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.green.opacity(0.8))
+                        .background(Theme.success)
                         .cornerRadius(4)
                     }
                     .buttonStyle(.plain)
@@ -308,7 +308,7 @@ struct MarkdownPanelView: View {
                             Text("A").font(.system(size: 12, weight: .medium))
                             Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
                         }
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .frame(height: 24)
                         .padding(.horizontal, 4)
                         .contentShape(Rectangle())
@@ -326,7 +326,7 @@ struct MarkdownPanelView: View {
                             Text("A").font(.system(size: 12, weight: .medium))
                             Image(systemName: "chevron.up").font(.system(size: 8, weight: .semibold))
                         }
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .frame(height: 24)
                         .padding(.horizontal, 4)
                         .contentShape(Rectangle())
@@ -341,7 +341,7 @@ struct MarkdownPanelView: View {
                 onClose()
             } label: {
                 Image(systemName: "xmark")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .buttonStyle(.plain)
             .help("Close")
@@ -357,7 +357,7 @@ struct MarkdownPanelView: View {
         VStack {
             ProgressView()
             Text("Loading...")
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -366,9 +366,9 @@ struct MarkdownPanelView: View {
         VStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle)
-                .foregroundColor(.orange)
+                .foregroundColor(Theme.warning)
             Text(message)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
         }

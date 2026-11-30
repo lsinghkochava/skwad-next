@@ -49,7 +49,7 @@ struct AddDirSheet: View {
                     .fontWeight(.semibold)
                 Text("Grant access to a directory")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.top, 20)
             .padding(.bottom, 12)
@@ -80,7 +80,7 @@ struct AddDirSheet: View {
                                     .foregroundColor(selectedRepo == nil ? .secondary : .primary)
                                 Spacer()
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(Theme.secondaryText)
                                     .font(.caption)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,7 +106,7 @@ struct AddDirSheet: View {
                                         .foregroundColor(selectedWorktree == nil ? .secondary : .primary)
                                     Spacer()
                                     Image(systemName: "chevron.up.chevron.down")
-                                        .foregroundColor(.secondary)
+                                        .foregroundColor(Theme.secondaryText)
                                         .font(.caption)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,7 +120,7 @@ struct AddDirSheet: View {
                     if !selectedFolder.isEmpty {
                         LabeledContent("Folder") {
                             Text(PathUtils.shortened(selectedFolder))
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Theme.secondaryText)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }

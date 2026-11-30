@@ -50,7 +50,7 @@ struct AutopilotSettingsView: View {
                 Text("Autopilot")
             } footer: {
                 Text("Automatically detect when agents need input and take action — no need to babysit your agents. Only available with Claude Code.")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
 
             Section {
@@ -68,7 +68,7 @@ struct AutopilotSettingsView: View {
                 LabeledContent("Model") {
                     Text(AppSettings.aiModel(for: settings.aiProvider))
                         .font(.system(.body, design: .monospaced))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                 }
             } header: {
                 Text("AI Provider")
@@ -92,7 +92,7 @@ struct AutopilotSettingsView: View {
                         if settings.autopilotCustomPrompt.isEmpty {
                             Text("Write your own system prompt to decide what to do after each agent message. The agent's last message is sent as user input and the model's response is sent to the agent automatically.")
                                 .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Theme.secondaryText)
                                 .opacity(0.5)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
@@ -112,7 +112,7 @@ struct AutopilotSettingsView: View {
                 if settings.autopilotAction != AutopilotAction.custom.rawValue {
                     let action = AutopilotAction(rawValue: settings.autopilotAction) ?? .mark
                     Text(action.description)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                 }
             }
         }

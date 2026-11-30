@@ -296,7 +296,7 @@ struct DetachedWorkspaceView: View {
 
             Text("No agents in this workspace")
                 .font(.body)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
 
             Button("New Agent...") {
                 showNewAgentSheet = true
