@@ -88,15 +88,8 @@ struct QuestWorkbenchView: View {
             implementationStage
         case .review:
             reviewStage
-        default:
-            VStack(spacing: 8) {
-                Text(shownStage.title)
-                    .font(.system(size: 15, weight: .semibold))
-                Text("This stage arrives in a later build.")
-                    .foregroundColor(Theme.secondaryText)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.surfaceLowest)
+        case .ship:
+            shipStage
         }
     }
 
@@ -220,6 +213,33 @@ struct QuestWorkbenchView: View {
             .disabled(!quest.isReady(.review))
         }
         .padding(14)
+    }
+
+    private var shipStage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if quest.completed {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.seal.fill").foregroundColor(Theme.success)
+                    Text("Quest complete. Every repository is merged.")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.primaryText)
+                }
+            } else {
+                Text("Merge each repository's quest branch into the branch its main checkout is on. Nothing is pushed.")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.secondaryText)
+            }
+            ForEach(quest.deliveries, id: \.repositoryPath) { delivery in
+                DeliveryCard(quest: quest, delivery: delivery)
+            }
+            if let errorMessage {
+                Text(errorMessage).font(.system(size: 12)).foregroundColor(Theme.error)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.surfaceLowest)
     }
 
     private var ticketNumbers: [String: Int] {
@@ -515,5 +535,50 @@ struct FindingRow: View {
         .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
         .opacity(finding.state == .skipped ? 0.6 : 1)
+    }
+}
+
+struct DeliveryCard: View {
+    @Environment(AgentManager.self) private var agentManager
+    let quest: Quest
+    let delivery: QuestDelivery
+    @State private var error: String?
+
+    var body: some View {
+        let details = agentManager.quests.deliveryDetails(quest, repositoryPath: delivery.repositoryPath)
+        let branch = quest.worktrees.first { $0.repositoryPath == delivery.repositoryPath }?.branch ?? ""
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Image(systemName: delivery.merged ? "checkmark.circle.fill" : "arrow.triangle.merge")
+                    .foregroundColor(delivery.merged ? Theme.success : Theme.primary)
+                Text(URL(fileURLWithPath: delivery.repositoryPath).lastPathComponent)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.primaryText)
+                Text("\(branch) → \(details.base ?? "?") · \(details.commits) commit\(details.commits == 1 ? "" : "s")")
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundColor(Theme.secondaryText)
+                Spacer()
+                if delivery.merged {
+                    Text("Merged").font(.system(size: 12, weight: .medium)).foregroundColor(Theme.success)
+                } else {
+                    Button("Merge into \(details.base ?? "base")") {
+                        do {
+                            try agentManager.quests.mergeDelivery(quest.id, repositoryPath: delivery.repositoryPath)
+                            error = nil
+                        } catch {
+                            self.error = error.localizedDescription
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(details.base == nil)
+                }
+            }
+            if let error {
+                Text(error).font(.system(size: 12)).foregroundColor(Theme.error)
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
     }
 }

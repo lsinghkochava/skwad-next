@@ -99,6 +99,12 @@ enum QuestPrompts {
         """
     }
 
+    static func resolveConflicts(base: String, worktree: QuestWorktree) -> String {
+        """
+        Skwad: merging the quest branch \(worktree.branch) into \(base) conflicts. In \(worktree.path), run `git merge \(base)`, resolve the conflicts keeping both sides' intent, run the checks, and commit. Do not push. Tell the user in one line when it is done.
+        """
+    }
+
     static let rereview = """
         Skwad: the selected findings were fixed. Review the quest again: verify each fix, look for regressions, report new problems with report-quest-finding, rewrite the review summary with write-quest-artifact (stage "review"), then call submit-quest-stage.
         """

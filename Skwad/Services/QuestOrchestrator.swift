@@ -286,6 +286,33 @@ final class QuestOrchestrator {
         commit(quest)
     }
 
+    // MARK: - Ship
+
+    /// Where the quest branch would merge and how many commits it carries, for the ship card.
+    func deliveryDetails(_ quest: Quest, repositoryPath: String) -> (base: String?, commits: Int) {
+        guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return (nil, 0) }
+        return (git.currentBranch(in: repositoryPath), git.commits(in: worktree.path, since: worktree.baseSha).count)
+    }
+
+    func mergeDelivery(_ questId: UUID, repositoryPath: String) throws {
+        guard var quest = quests.first(where: { $0.id == questId }), quest.stage == .ship,
+              let deliveryIndex = quest.deliveries.firstIndex(where: { $0.repositoryPath == repositoryPath && !$0.merged }),
+              let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return }
+        do {
+            try git.merge(branch: worktree.branch, into: repositoryPath)
+        } catch QuestGitError.conflicts(let base) {
+            if let worker = worker(for: repositoryPath, in: quest) {
+                host?.injectText(QuestPrompts.resolveConflicts(base: base, worktree: worktree), for: worker)
+            }
+            throw QuestGitError.conflicts(base: base)
+        }
+        quest.deliveries[deliveryIndex].merged = true
+        quest.deliveries[deliveryIndex].mergedAt = now()
+        quest.completed = quest.isShipped
+        quest.updatedAt = now()
+        commit(quest)
+    }
+
     // MARK: - Implementation
 
     /// Workers report completion; Skwad only accepts it once the worktree has commits made after the ticket started.
