@@ -19,7 +19,7 @@ struct DiffView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color.primary.opacity(0.05))
+        .background(Theme.surfaceLow)
     }
 
     private var binaryFileView: some View {
@@ -77,7 +77,7 @@ struct DiffLineView: View {
         case .hunkHeader:
             return Theme.primary
         case .context, .header:
-            return Color.primary.opacity(0.8)
+            return Theme.primaryText
         }
     }
 

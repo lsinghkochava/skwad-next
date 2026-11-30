@@ -19,14 +19,14 @@ struct AddAgentCardView: View {
         .frame(minHeight: 160)
         .frame(maxWidth: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.primary.opacity(isHovered ? 0.03 : 0.01))
+            RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
+                .fill(Theme.surfaceLowest.opacity(isHovered ? 0.7 : 0.4))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
                 .strokeBorder(
-                    Color.primary.opacity(isHovered ? 0.15 : 0.10),
-                    style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
+                    isHovered ? Theme.borderStrong : Theme.border,
+                    style: StrokeStyle(lineWidth: 1, dash: [5, 4])
                 )
         )
         .contentShape(Rectangle())

@@ -38,8 +38,7 @@ struct ArtifactPanelView: View {
             VStack(spacing: 0) {
                 panelToolbar
 
-                Divider()
-                    .background(Color.primary.opacity(0.2))
+                Rectangle().fill(Theme.border).frame(height: 1)
 
                 // Sections
                 GeometryReader { geo in
@@ -160,14 +159,14 @@ struct ArtifactPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Color.primary.opacity(0.03))
+        .background(Theme.surfaceLow)
     }
 
     // MARK: - Section Divider
 
     private func sectionDivider(totalHeight: CGFloat) -> some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.15))
+            .fill(Theme.border)
             .frame(height: 4)
             .contentShape(Rectangle())
             .gesture(
@@ -196,7 +195,7 @@ struct ArtifactPanelView: View {
 
     private var resizeHandle: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.1))
+            .fill(Theme.surfaceBase)
             .frame(width: 6)
             .contentShape(Rectangle())
             .gesture(

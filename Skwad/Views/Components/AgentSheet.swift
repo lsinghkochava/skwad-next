@@ -684,7 +684,7 @@ struct AvatarPickerView: View {
                             Text(option)
                                 .font(.title3)
                                 .frame(width: 32, height: 32)
-                                .background(selection == option ? Theme.primary.opacity(0.3) : Color.clear)
+                                .background(selection == option ? Theme.primaryContainer : Color.clear)
                                 .cornerRadius(6)
                         }
                     }

@@ -206,6 +206,8 @@ struct ContentView: View {
           sidebar
           terminalArea
         }
+        // The dashboard floats on the glass, so what it covers must not show through.
+        .opacity(isAnyDashboardVisible ? 0 : 1)
         if isAnyDashboardVisible {
           dashboardOverlay
             .transition(.opacity)
@@ -298,9 +300,7 @@ struct ContentView: View {
         }
       }
     )
-    .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
-    .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+    .floatingCard()
     .padding(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 8))
     .id("\(agent.id)-\(agent.restartToken)")
     .frame(width: rect.width, height: rect.height)
@@ -342,8 +342,8 @@ struct ContentView: View {
 
       VStack(spacing: 0) {
         Text("Welcome to Skwad!")
-          .font(.system(size: 36, weight: .semibold))
-          .foregroundColor(.primary)
+          .font(.system(size: 28, weight: .semibold))
+          .foregroundColor(Theme.primaryText)
 
         Text(agentManager.attachedWorkspaces.isEmpty
              ? "Start by creating your first workspace"
@@ -383,7 +383,6 @@ struct ContentView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(settings.effectiveBackgroundColor)
   }
 
   private var layoutToggleOverlay: some View {
@@ -508,6 +507,8 @@ struct ContentView: View {
           showGitPanel = false
         }
       }
+      .floatingCard()
+      .padding(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 8))
       .transition(.move(edge: .trailing))
     }
   }
@@ -544,6 +545,8 @@ struct ContentView: View {
           agentManager.submitReturn(for: agent.id)
         }
       )
+      .floatingCard()
+      .padding(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 8))
       .transition(.move(edge: .trailing))
     }
   }
@@ -986,7 +989,7 @@ private struct SplitPanePreview: View {
           .frame(width: 6, height: geo.size.height)
           .overlay(
             Rectangle()
-              .fill(Color.primary.opacity(0.15))
+              .fill(Theme.border)
               .frame(width: 1, height: geo.size.height)
           )
           .offset(x: pos - 3)
