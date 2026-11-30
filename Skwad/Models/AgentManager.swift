@@ -971,6 +971,10 @@ final class AgentManager {
             if status == .idle && !agents[index].isShell {
                 refreshGitStats(for: agentId)
             }
+            // Only hooks mark a real end of turn; the terminal fallback can fire during a quiet build.
+            if status == .idle && source == .hook {
+                quests.agentWentIdle(agentId)
+            }
         }
     }
 
@@ -1253,5 +1257,9 @@ extension AgentManager: QuestAgentHost {
 
     func focusAgent(_ agentId: UUID) {
         selectAgent(agentId)
+    }
+
+    func hasAgent(_ agentId: UUID) -> Bool {
+        agents.contains { $0.id == agentId }
     }
 }

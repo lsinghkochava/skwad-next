@@ -14,8 +14,11 @@ final class FakeQuestHost: QuestAgentHost {
         return id
     }
 
+    var closed: Set<UUID> = []
+
     func injectText(_ text: String, for agentId: UUID) { injected.append((text, agentId)) }
     func focusAgent(_ agentId: UUID) { focused.append(agentId) }
+    func hasAgent(_ agentId: UUID) -> Bool { added.contains { $0.id == agentId } && !closed.contains(agentId) }
 }
 
 final class FakeQuestGit: QuestGit {
@@ -28,7 +31,18 @@ final class FakeQuestGit: QuestGit {
         return "base-\(created.count)"
     }
 
-    func commits(in path: String, since base: String) -> [String] { [] }
+    /// Commits per worktree path; `head` is the newest one.
+    var commitsByPath: [String: [String]] = [:]
+
+    func commits(in path: String, since base: String) -> [String] {
+        let all = commitsByPath[path] ?? []
+        guard let index = all.firstIndex(of: base) else { return all }
+        return Array(all[..<index])
+    }
+
+    func head(in path: String) -> String? { commitsByPath[path]?.first }
+
+    func commit(_ sha: String, in path: String) { commitsByPath[path, default: []].insert(sha, at: 0) }
 }
 
 @MainActor
@@ -204,5 +218,93 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertEqual(QuestOrchestrator.title(fromDescription: "  \n\n  Short  "), "Short")
         XCTAssertEqual(QuestOrchestrator.title(fromDescription: String(repeating: "a", count: 80)).count, 60)
         XCTAssertNil(orchestrator.createQuest(description: "   ", workspaceId: UUID(), repositoryPaths: ["/src/api"], agentType: "claude"))
+    }
+
+    // MARK: - Implementation
+
+    private func questInImplementation() throws -> (quest: Quest, lead: UUID, a: QuestTicket, b: QuestTicket, c: QuestTicket) {
+        let (quest, leadId) = try questInTickets()
+        let a = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Endpoint", body: "", repositoryPath: "/src/api", dependsOn: [])
+        let b = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Auth", body: "", repositoryPath: "/src/api", dependsOn: [])
+        let c = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Button", body: "", repositoryPath: "/src/web", dependsOn: [a.id])
+        try orchestrator.approve(quest.id)
+        return (quest, leadId, a, b, c)
+    }
+
+    private func worktreePath(_ repo: String) -> String {
+        orchestrator.quests[0].worktrees.first { $0.repositoryPath == repo }!.path
+    }
+
+    func testApprovingTicketsStartsOneWorkerPerRepositoryInItsWorktreeAndDependentsWait() throws {
+        let (_, _, a, _, _) = try questInImplementation()
+        let workers = host.added.dropFirst()
+        XCTAssertEqual(workers.map(\.folder), [worktreePath("/src/api")], "api runs one ticket at a time; web waits for the endpoint")
+        XCTAssertTrue(workers.first!.initialPrompt.contains("ticketId: \(a.id)"))
+        XCTAssertTrue(workers.first!.initialPrompt.contains("complete-quest-ticket"))
+        XCTAssertEqual(orchestrator.quests[0].runs.filter { $0.stage == .implementation }.map(\.ticketId), [a.id])
+    }
+
+    func testCompletionNeedsNewCommitsThenReusesTheWorkerAndStartsDependents() throws {
+        let (_, leadId, a, b, c) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        XCTAssertThrowsError(try orchestrator.completeTicket(agentId: apiWorker, ticketId: a.id, summary: "", changes: "", tests: "")) {
+            XCTAssertEqual($0 as? QuestToolError, .noNewCommits)
+        }
+
+        git.commit("c1", in: worktreePath("/src/api"))
+        let evidence = try orchestrator.completeTicket(agentId: apiWorker, ticketId: a.id, summary: "Endpoint added", changes: "api/export.go", tests: "go test ./... ok")
+
+        XCTAssertEqual(evidence.commits, ["c1"])
+        let quest = orchestrator.quests[0]
+        XCTAssertTrue(quest.tickets.first { $0.id == a.id }!.done)
+        XCTAssertTrue(host.injected.contains { $0.agentId == leadId && $0.text.contains("ticket #1") && $0.text.contains("Endpoint added") })
+        XCTAssertTrue(host.injected.contains { $0.agentId == apiWorker && $0.text.contains("ticketId: \(b.id)") }, "the api worker gets the next api ticket")
+        XCTAssertEqual(host.added.last?.folder, worktreePath("/src/web"))
+        XCTAssertTrue(host.added.last?.initialPrompt.contains("ticketId: \(c.id)") ?? false)
+        XCTAssertEqual(quest.runs.first { $0.ticketId == b.id }?.startSha, "c1", "the next ticket's commits are counted from the current head")
+    }
+
+    func testOnlyTheAssignedWorkerCanCompleteATicket() throws {
+        let (_, leadId, a, _, _) = try questInImplementation()
+        git.commit("c1", in: worktreePath("/src/api"))
+        XCTAssertThrowsError(try orchestrator.completeTicket(agentId: leadId, ticketId: a.id, summary: "", changes: "", tests: "")) {
+            XCTAssertEqual($0 as? QuestToolError, .notAssigned(a.id))
+        }
+    }
+
+    func testAStalledWorkerIsRemindedOnceThenTheTicketFailsAndWaitsForARetry() throws {
+        let (quest, _, a, b, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+
+        orchestrator.agentWentIdle(apiWorker)
+        XCTAssertEqual(host.injected.last?.agentId, apiWorker)
+        XCTAssertTrue(host.injected.last?.text.contains("not marked complete") ?? false)
+        orchestrator.agentWentIdle(apiWorker)
+
+        var updated = orchestrator.quests[0]
+        XCTAssertEqual(updated.runs.last { $0.ticketId == a.id }?.status, .failed)
+        XCTAssertTrue(updated.isParked(updated.tickets[0]))
+        XCTAssertEqual(updated.activeRun(forTicket: b.id)?.agentId, apiWorker, "the freed repository moves on to its next ready ticket")
+        XCTAssertFalse(orchestrator.canRetry(updated, ticketId: a.id), "no second agent on the same worktree")
+
+        git.commit("c1", in: worktreePath("/src/api"))
+        try orchestrator.completeTicket(agentId: apiWorker, ticketId: b.id, summary: "Auth", changes: "", tests: "")
+        updated = orchestrator.quests[0]
+        XCTAssertNil(updated.activeRun(forTicket: a.id), "a failed ticket is not restarted on its own")
+
+        orchestrator.retryTicket(quest.id, ticketId: a.id)
+        updated = orchestrator.quests[0]
+        XCTAssertEqual(updated.activeRun(forTicket: a.id)?.agentId, apiWorker, "the retry goes back to the same worker")
+    }
+
+    func testStoppingATicketParksItAndIdleSignalsFromOtherAgentsAreIgnored() throws {
+        let (quest, leadId, a, _, _) = try questInImplementation()
+        orchestrator.agentWentIdle(leadId)
+        XCTAssertEqual(orchestrator.quests[0].runs.last { $0.ticketId == a.id }?.nudged, false)
+
+        orchestrator.stopTicket(quest.id, ticketId: a.id)
+        XCTAssertEqual(orchestrator.quests[0].runs.last { $0.ticketId == a.id }?.status, .cancelled)
+        XCTAssertTrue(orchestrator.quests[0].isParked(orchestrator.quests[0].tickets[0]))
+        XCTAssertThrowsError(try orchestrator.approve(quest.id), "review needs every ticket done")
     }
 }

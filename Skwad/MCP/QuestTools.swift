@@ -6,6 +6,8 @@ protocol QuestToolPort: Sendable {
     func writeArtifact(agentId: UUID, stage: QuestStage, content: String) async throws
     func submitStage(agentId: UUID, summary: String) async throws
     func upsertTicket(agentId: UUID, ticketId: String?, title: String, body: String, repositoryPath: String, dependsOn: [String]) async throws -> QuestTicket
+    func completeTicket(agentId: UUID, ticketId: String, summary: String, changes: String, tests: String) async throws -> TicketEvidence
+    func reportBlocker(agentId: UUID, message: String) async throws
 }
 
 final class QuestPortWrapper: QuestToolPort, @unchecked Sendable {
@@ -40,6 +42,16 @@ final class QuestPortWrapper: QuestToolPort, @unchecked Sendable {
         return try await MainActor.run {
             try quests.upsertTicket(agentId: agentId, ticketId: ticketId, title: title, body: body, repositoryPath: repositoryPath, dependsOn: dependsOn)
         }
+    }
+
+    func completeTicket(agentId: UUID, ticketId: String, summary: String, changes: String, tests: String) async throws -> TicketEvidence {
+        let quests = try await orchestrator()
+        return try await MainActor.run { try quests.completeTicket(agentId: agentId, ticketId: ticketId, summary: summary, changes: changes, tests: tests) }
+    }
+
+    func reportBlocker(agentId: UUID, message: String) async throws {
+        let quests = try await orchestrator()
+        try await MainActor.run { try quests.reportBlocker(agentId: agentId, message: message) }
     }
 }
 
@@ -77,6 +89,25 @@ extension MCPToolHandler {
                     "repositoryPath": PropertySchema(type: "string", description: "One of the quest repositories from get-quest-context"),
                     "dependsOn": .array(of: PropertySchema(type: "string", description: "Ticket ID"), description: "Tickets that must be done first (create those first)"),
                 ], required: ["agentId", "title", "body", "repositoryPath"])
+            ),
+            ToolDefinition(
+                name: MCPToolName.completeQuestTicket.rawValue,
+                description: "Quest worker: mark your assigned ticket done after committing it locally. Skwad checks the worktree has new commits since the ticket started.",
+                inputSchema: ToolInputSchema(properties: [
+                    "agentId": agentId,
+                    "ticketId": PropertySchema(type: "string", description: "The ticketId from your assignment"),
+                    "summary": PropertySchema(type: "string", description: "One line describing what you delivered"),
+                    "changes": PropertySchema(type: "string", description: "Files and behaviour you changed"),
+                    "tests": PropertySchema(type: "string", description: "Exact checks you ran and their results"),
+                ], required: ["agentId", "ticketId", "summary", "changes", "tests"])
+            ),
+            ToolDefinition(
+                name: MCPToolName.reportQuestBlocker.rawValue,
+                description: "Quest worker: tell the lead you are blocked, with what you tried and the smallest thing you need. Then wait for an answer.",
+                inputSchema: ToolInputSchema(properties: [
+                    "agentId": agentId,
+                    "message": PropertySchema(type: "string", description: "What blocks you and what you need"),
+                ], required: ["agentId", "message"])
             ),
             ToolDefinition(
                 name: MCPToolName.submitQuestStage.rawValue,
@@ -125,6 +156,23 @@ extension MCPToolHandler {
                     dependsOn: (arguments["dependsOn"] as? [Any])?.compactMap { $0 as? String } ?? []
                 )
                 return successResult(ticket)
+            case .completeQuestTicket:
+                guard let ticketId = arguments["ticketId"] as? String, !ticketId.isEmpty else {
+                    return errorResult("Missing required parameter: ticketId")
+                }
+                let evidence = try await port.completeTicket(
+                    agentId: agent.id, ticketId: ticketId,
+                    summary: (arguments["summary"] as? String) ?? "",
+                    changes: (arguments["changes"] as? String) ?? "",
+                    tests: (arguments["tests"] as? String) ?? ""
+                )
+                return successResult(QuestAcknowledgement(ok: true, message: "Ticket complete with \(evidence.commits.count) commit(s). Wait for your next assignment."))
+            case .reportQuestBlocker:
+                guard let message = arguments["message"] as? String, !message.isEmpty else {
+                    return errorResult("Missing required parameter: message")
+                }
+                try await port.reportBlocker(agentId: agent.id, message: message)
+                return successResult(QuestAcknowledgement(ok: true, message: "Sent to the quest lead. Wait for their answer."))
             case .submitQuestStage:
                 let summary = (arguments["summary"] as? String) ?? ""
                 try await port.submitStage(agentId: agent.id, summary: summary)
