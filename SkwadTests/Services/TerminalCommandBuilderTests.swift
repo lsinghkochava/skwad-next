@@ -943,4 +943,43 @@ final class TerminalCommandBuilderTests: XCTestCase {
 
         settings.mcpServerEnabled = originalMCP
     }
+
+    // MARK: - Initial prompt
+
+    private func shellOutput(_ script: String) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-f", "-c", script]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        try process.run()
+        process.waitUntilExit()
+        return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    }
+
+    func testPromptFileReferenceExpandsToTheExactMultiLinePromptInADoubleQuotedArgument() throws {
+        let prompt = "Ticket 1: \"Add CSV export\"\n\n- escape $FORMULAS and `backticks`\n- keep it's quoting"
+        let reference = TerminalCommandBuilder.promptFileReference(prompt)
+        XCTAssertFalse(reference.contains("\n"), "the typed command must stay on one line")
+        XCTAssertEqual(try shellOutput("printf '%s' \"\(reference)\""), prompt)
+    }
+
+    func testClaudeGetsTheInitialPromptInsteadOfRegistrationAndCodexGetsBoth() {
+        let settings = AppSettings.shared
+        let originalMCP = settings.mcpServerEnabled
+        settings.mcpServerEnabled = true
+        defer { settings.mcpServerEnabled = originalMCP }
+        let agentId = UUID()
+
+        let claude = TerminalCommandBuilder.buildAgentCommand(for: "claude", settings: settings, agentId: agentId, initialPrompt: "Start ticket 1")
+        XCTAssertTrue(claude.contains("$(cat '"))
+        XCTAssertFalse(claude.contains(TerminalCommandBuilder.registrationUserPrompt))
+
+        let codex = TerminalCommandBuilder.buildAgentCommand(for: "codex", settings: settings, agentId: agentId, initialPrompt: "Start ticket 1")
+        XCTAssertTrue(codex.contains(TerminalCommandBuilder.registrationUserPrompt))
+        XCTAssertTrue(codex.contains("$(cat '"))
+
+        let plain = TerminalCommandBuilder.buildAgentCommand(for: "claude", settings: settings, agentId: agentId)
+        XCTAssertTrue(plain.contains(TerminalCommandBuilder.registrationUserPrompt), "no initial prompt keeps today's behaviour")
+    }
 }

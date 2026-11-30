@@ -16,7 +16,7 @@ struct TerminalCommandBuilder {
   ///   - agentId: The agent's UUID for inline registration (optional)
   ///   - shellCommand: Optional command to run for shell agent type
   /// - Returns: The complete agent command with all arguments
-  static func buildAgentCommand(for agentType: String, settings: AppSettings, agentId: UUID? = nil, shellCommand: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, persona: Persona? = nil) -> String {
+  static func buildAgentCommand(for agentType: String, settings: AppSettings, agentId: UUID? = nil, shellCommand: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, persona: Persona? = nil, initialPrompt: String? = nil) -> String {
     // Shell type: return custom command or empty
     if agentType == "shell" {
       return shellCommand ?? ""
@@ -59,7 +59,7 @@ struct TerminalCommandBuilder {
       
       // Add inline registration for supported agents
       if let agentId = agentId {
-        fullCommand += getInlineRegistrationArguments(for: agentType, agentId: agentId, isResume: resumeSessionId != nil, persona: persona)
+        fullCommand += getInlineRegistrationArguments(for: agentType, agentId: agentId, isResume: resumeSessionId != nil, persona: persona, initialPrompt: initialPrompt)
       }
     }
     
@@ -67,6 +67,19 @@ struct TerminalCommandBuilder {
   }
   
   // MARK: - Shell Escaping
+
+  /// The launch command is typed into a shell, so a multi-line prompt would submit it early.
+  /// Writing the prompt to a file and expanding it inside the quoted argument keeps it one line.
+  static func promptFileReference(_ prompt: String, directory: URL = FileManager.default.temporaryDirectory.appendingPathComponent("skwad-prompts", isDirectory: true)) -> String {
+    let file = directory.appendingPathComponent("\(UUID().uuidString).md")
+    do {
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      try prompt.write(to: file, atomically: true, encoding: .utf8)
+      return "$(cat '\(file.path)')"
+    } catch {
+      return shellEscape(prompt.replacingOccurrences(of: "\n", with: " "))
+    }
+  }
   
   /// Escape a string for safe embedding inside double-quoted shell arguments.
   /// Handles: backslash, double quote, dollar sign, backtick, and exclamation mark.
@@ -156,7 +169,8 @@ struct TerminalCommandBuilder {
   
   /// Get inline registration arguments for supported agents
   /// See `doc/agent-cli-arguments.md` for CLI argument reference
-  private static func getInlineRegistrationArguments(for agentType: String, agentId: UUID, isResume: Bool = false, persona: Persona? = nil) -> String {
+  private static func getInlineRegistrationArguments(for agentType: String, agentId: UUID, isResume: Bool = false, persona: Persona? = nil, initialPrompt: String? = nil) -> String {
+    let extra = initialPrompt.map { promptFileReference("\n\n" + $0) } ?? ""
     switch agentType {
     case "claude":
       // Claude: registration is handled by hooks, just inject system prompt
@@ -168,7 +182,9 @@ struct TerminalCommandBuilder {
       if isResume {
         return #" --append-system-prompt "\#(systemPrompt)""#
       }
-      return #" --append-system-prompt "\#(systemPrompt)" "\#(registrationUserPrompt)""#
+      // Claude registers through hooks, so a mission prompt can replace the registration request.
+      let userPrompt = initialPrompt.map { promptFileReference($0) } ?? registrationUserPrompt
+      return #" --append-system-prompt "\#(systemPrompt)" "\#(userPrompt)""#
       
     case "codex":
       // Codex: system prompt via -c developer_instructions, user prompt as last argument
@@ -179,25 +195,25 @@ struct TerminalCommandBuilder {
       if isResume {
         return #" -c 'developer_instructions="\#(systemPrompt)"'"#
       }
-      return #" -c 'developer_instructions="\#(systemPrompt)"' "\#(registrationUserPrompt)""#
+      return #" -c 'developer_instructions="\#(systemPrompt)"' "\#(registrationUserPrompt)\#(extra)""#
       
     case "opencode":
       // OpenCode: no system prompt support — skip registration on resume
       if isResume { return "" }
       let userPromptOC = registrationPrompt(agentId: agentId)
-      return #" --prompt "\#(userPromptOC)""#
+      return #" --prompt "\#(userPromptOC)\#(extra)""#
       
     case "gemini":
       // Gemini CLI: no system prompt support — skip registration on resume
       if isResume { return "" }
       let userPromptG = registrationPrompt(agentId: agentId)
-      return #" --prompt-interactive "\#(userPromptG)""#
+      return #" --prompt-interactive "\#(userPromptG)\#(extra)""#
       
     case "copilot":
       // GitHub Copilot: no system prompt support — skip registration on resume
       if isResume { return "" }
       let userPromptCP = registrationPrompt(agentId: agentId)
-      return #" --interactive "\#(userPromptCP)""#
+      return #" --interactive "\#(userPromptCP)\#(extra)""#
       
     default:
       return ""
