@@ -3,7 +3,7 @@ import Foundation
 // MARK: - MCP Tool Handler
 
 actor MCPToolHandler {
-    private let mcpService: AgentCoordinator
+    let mcpService: AgentCoordinator
 
     init(mcpService: AgentCoordinator) {
         self.mcpService = mcpService
@@ -144,7 +144,7 @@ actor MCPToolHandler {
                     required: ["agentId", "source"]
                 )
             )
-        ]
+        ] + missionToolDefinitions()
     }
 
     private func createAgentToolDefinition() -> ToolDefinition {
@@ -217,6 +217,8 @@ actor MCPToolHandler {
             return await handleDisplayMarkdown(arguments)
         case .viewMermaid:
             return await handleViewMermaid(arguments)
+        case .getMissionContext, .writeMissionArtifact, .submitMissionStage:
+            return await handleMissionTool(toolName, arguments)
         }
     }
 
@@ -546,7 +548,7 @@ actor MCPToolHandler {
 
     // MARK: - Helpers
 
-    private func agentNotFoundError(_ providedId: String) async -> ToolCallResult {
+    func agentNotFoundError(_ providedId: String) async -> ToolCallResult {
         // Get all agents to help the caller find themselves
         let agents = await mcpService.getAllAgentsForRecovery()
 
@@ -565,7 +567,7 @@ actor MCPToolHandler {
         return errorResult(message)
     }
 
-    private func successResult<T: Codable>(_ result: T) -> ToolCallResult {
+    func successResult<T: Codable>(_ result: T) -> ToolCallResult {
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = .prettyPrinted
@@ -577,7 +579,7 @@ actor MCPToolHandler {
         }
     }
 
-    private func errorResult(_ message: String) -> ToolCallResult {
+    func errorResult(_ message: String) -> ToolCallResult {
         ToolCallResult(content: [ToolContent(text: message)], isError: true)
     }
 }
