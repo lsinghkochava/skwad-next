@@ -663,4 +663,13 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(TerminalTheme.userConfigSetsColors("font-size = 14\n# background = #000000\nbackground-opacity = 0.9"))
         XCTAssertFalse(TerminalTheme.userConfigSetsColors(""))
     }
+
+    // MARK: - Window Placement
+
+    func testWindowFrameFromDisconnectedDisplayIsNotVisible() {
+        let laptop = NSRect(x: 0, y: 0, width: 1147, height: 719)
+        XCTAssertFalse(AppDelegate.isFrameVisible(NSRect(x: -1198, y: 26, width: 1147, height: 719), on: [laptop]))
+        XCTAssertFalse(AppDelegate.isFrameVisible(NSRect(x: -1100, y: 26, width: 1147, height: 719), on: [laptop]))
+        XCTAssertTrue(AppDelegate.isFrameVisible(NSRect(x: 100, y: 26, width: 800, height: 600), on: [laptop]))
+    }
 }

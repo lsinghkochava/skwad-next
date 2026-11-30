@@ -94,6 +94,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // Only hijack the first main window (not detached workspace windows)
             if self.mainWindow == nil {
                 self.mainWindow = window
+                Self.moveOnScreenIfNeeded(window)
             }
 
             // Only replace close button for the main window
@@ -234,6 +235,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        Self.moveOnScreenIfNeeded(window)
+
         // Show dock icon
         NSApp.setActivationPolicy(.regular)
 
@@ -245,6 +248,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
             window.makeKeyAndOrderFront(nil)
         }
+    }
+
+    /// A frame restored from a disconnected display leaves the window unreachable; macOS does not correct it.
+    static func moveOnScreenIfNeeded(_ window: NSWindow, screens: [NSScreen] = NSScreen.screens) {
+        guard !isFrameVisible(window.frame, on: screens.map(\.visibleFrame)) else { return }
+        window.center()
+    }
+
+    static func isFrameVisible(_ frame: NSRect, on visibleFrames: [NSRect]) -> Bool {
+        visibleFrames.contains { $0.intersection(frame).width >= 100 && $0.intersection(frame).height >= 50 }
     }
 
     func hideMainWindow() {
