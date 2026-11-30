@@ -380,6 +380,7 @@ enum MCPToolName: String {
     case getMissionContext = "get-mission-context"
     case writeMissionArtifact = "write-mission-artifact"
     case submitMissionStage = "submit-mission-stage"
+    case upsertMissionTicket = "upsert-mission-ticket"
     case registerAgent = "register-agent"
     case listAgents = "list-agents"
     case sendMessage = "send-message"

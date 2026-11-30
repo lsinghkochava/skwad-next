@@ -95,6 +95,7 @@ enum MissionError: LocalizedError, Equatable {
     case unknownTicket(String)
     case dependencyCycle
     case emptyField(String)
+    case worktreeFailed(repository: String, reason: String)
 
     var errorDescription: String? {
         switch self {
@@ -103,6 +104,7 @@ enum MissionError: LocalizedError, Equatable {
         case .unknownTicket(let id): return "Unknown ticket \(id)."
         case .dependencyCycle: return "These dependencies would create a cycle."
         case .emptyField(let name): return "\(name) cannot be empty."
+        case .worktreeFailed(let repository, let reason): return "Could not create a worktree for \(repository): \(reason)"
         }
     }
 }

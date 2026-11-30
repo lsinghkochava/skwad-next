@@ -217,7 +217,7 @@ actor MCPToolHandler {
             return await handleDisplayMarkdown(arguments)
         case .viewMermaid:
             return await handleViewMermaid(arguments)
-        case .getMissionContext, .writeMissionArtifact, .submitMissionStage:
+        case .getMissionContext, .writeMissionArtifact, .submitMissionStage, .upsertMissionTicket:
             return await handleMissionTool(toolName, arguments)
         }
     }

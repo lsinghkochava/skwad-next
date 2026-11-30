@@ -23,6 +23,12 @@ final class RecordingMissionPort: MissionToolPort, @unchecked Sendable {
         calls.append("submit \(agentId) \(summary)")
         if let failure { throw failure }
     }
+
+    func upsertTicket(agentId: UUID, ticketId: String?, title: String, body: String, repositoryPath: String, dependsOn: [String]) async throws -> MissionTicket {
+        calls.append("ticket \(agentId) \(ticketId ?? "new") \(title) \(repositoryPath) \(dependsOn)")
+        if let failure { throw failure }
+        return MissionTicket(id: ticketId ?? "ticket-1", revision: 0, title: title, body: body, repositoryPath: repositoryPath, dependsOn: dependsOn, done: false)
+    }
 }
 
 final class MissionToolsTests: XCTestCase {
@@ -36,7 +42,7 @@ final class MissionToolsTests: XCTestCase {
         agent = Agent(name: "Lead", folder: "/src/api")
         await coordinator.setAgentDataProvider(MockAgentDataProvider(agents: [agent], workspaces: [Workspace(name: "Test", agentIds: [agent.id])]))
         port = RecordingMissionPort(context: MissionContext(missionId: UUID(), title: "CSV export", stage: .requirements, role: "lead", repositories: ["/src/api"],
-                                                            instructions: "Interview the user", requirements: "", tickets: [], reviewSummary: ""))
+                                                            instructions: "Interview the user", requirements: "", tickets: [], worktrees: [], reviewSummary: ""))
         await coordinator.setMissionPort(port)
         handler = MCPToolHandler(mcpService: coordinator)
     }
@@ -78,5 +84,14 @@ final class MissionToolsTests: XCTestCase {
         XCTAssertEqual(notLead.isError, true)
         XCTAssertEqual(notLead.content.first?.text, "Only the mission lead can do this.")
         XCTAssertEqual(port.calls.count, 1, "bad arguments never reach the port")
+    }
+
+    func testUpsertTicketPassesDependenciesAsAnArrayAndTreatsAnEmptyTicketIdAsNew() async {
+        let result = await handler.callTool(name: "upsert-mission-ticket", arguments: [
+            "agentId": agent.id.uuidString, "ticketId": "", "title": "Button", "body": "Wire it", "repositoryPath": "/src/web", "dependsOn": ["ticket-1", 7],
+        ])
+        XCTAssertEqual(result.isError, false)
+        XCTAssertEqual(port.calls, ["ticket \(agent.id) new Button /src/web [\"ticket-1\"]"])
+        XCTAssertTrue(result.content.first?.text.contains("\"repositoryPath\" : \"\\/src\\/web\"") ?? false)
     }
 }
