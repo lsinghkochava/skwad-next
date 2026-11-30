@@ -1100,6 +1100,7 @@ final class AgentManager {
     }
 
     func selectAgent(_ agentId: UUID, skipCompanionLayout: Bool = false) {
+        missions.activeMissionId = nil
         // Rule 1: Agent has companions and pane 0 is focused → companion layout
         if !skipCompanionLayout && !companions(of: agentId).isEmpty && focusedPaneIndex == 0 {
             applyCompanionLayout(for: agentId)

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		MB000011 /* NewMissionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000011 /* NewMissionSheet.swift */; };
+		MB000010 /* MissionWorkbenchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000010 /* MissionWorkbenchView.swift */; };
 		01716FCA29A8F9522A2F8A9A /* GitFileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241FF0F3B6265925356C1479 /* GitFileWatcher.swift */; };
 		0327FDF2A2ECDCE0DF53BE02 /* DiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA63472ED8A96242C89019C1 /* DiffView.swift */; };
 		05DDBA7B3DCF7C65CF6A9FFF /* GitWorktreeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D95A7EFF9B22BB564BAFA4 /* GitWorktreeManager.swift */; };
@@ -241,6 +243,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		MR000011 /* NewMissionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMissionSheet.swift; sourceTree = "<group>"; };
+		MR000010 /* MissionWorkbenchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionWorkbenchView.swift; sourceTree = "<group>"; };
 		137C060CFAE6151E52210D1A /* GitRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitRepository.swift; sourceTree = "<group>"; };
 		241FF0F3B6265925356C1479 /* GitFileWatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitFileWatcher.swift; sourceTree = "<group>"; };
 		52D95A7EFF9B22BB564BAFA4 /* GitWorktreeManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitWorktreeManager.swift; sourceTree = "<group>"; };
@@ -484,6 +488,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		MG000001 /* Missions */ = {
+			isa = PBXGroup;
+			children = (
+				MR000010 /* MissionWorkbenchView.swift */,
+				MR000011 /* NewMissionSheet.swift */,
+			);
+			path = Missions;
+			sourceTree = "<group>";
+		};
 		2EB8108896BD1402E4BDA10F /* Git */ = {
 			isa = PBXGroup;
 			children = (
@@ -620,6 +633,7 @@
 		F8000013 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				MG000001 /* Missions */,
 				8D8C02FE2F53FBAE00A06866 /* Artifacts */,
 				F8000017 /* Components */,
 				8DCB8BDB2F5DE27800A090B9 /* Dashboard */,
@@ -1244,6 +1258,8 @@
 				8DDBB0792F5E38EB0000173C /* DashboardSortPicker.swift in Sources */,
 				48E4A7F10E3C047EF657C139 /* OpenWithAppPicker.swift in Sources */,
 				8DDBB07D2F5E69A00000173C /* DashboardView.swift in Sources */,
+				MB000011 /* NewMissionSheet.swift in Sources */,
+				MB000010 /* MissionWorkbenchView.swift in Sources */,
 				UP000001 /* UpdaterManager.swift in Sources */,
 				BN000004 /* BenchSectionView.swift in Sources */,
 			);
