@@ -82,6 +82,8 @@ struct QuestWorkbenchView: View {
         switch shownStage {
         case .requirements:
             artifactStage(markdown: quest.requirements, empty: "The lead is interviewing you in its terminal. The brief appears here once it is saved.")
+        case .tickets:
+            ticketsStage
         case .review:
             artifactStage(markdown: quest.reviewSummary, empty: "The lead is reviewing the implementation.")
         default:
@@ -94,6 +96,34 @@ struct QuestWorkbenchView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.surfaceLowest)
         }
+    }
+
+    private var ticketsStage: some View {
+        VStack(spacing: 0) {
+            if quest.tickets.isEmpty {
+                Text("The lead is cutting tickets from the approved brief.")
+                    .foregroundColor(Theme.secondaryText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(quest.tickets.enumerated()), id: \.element.id) { index, ticket in
+                            TicketCard(number: index + 1, ticket: ticket, numbers: ticketNumbers)
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            if shownStage == quest.stage {
+                Rectangle().fill(Theme.border).frame(height: 1)
+                approvalBar
+            }
+        }
+        .background(Theme.surfaceLowest)
+    }
+
+    private var ticketNumbers: [String: Int] {
+        Dictionary(uniqueKeysWithValues: quest.tickets.enumerated().map { ($0.element.id, $0.offset + 1) })
     }
 
     private func artifactStage(markdown: String, empty: String) -> some View {
@@ -161,5 +191,54 @@ struct QuestWorkbenchView: View {
     private func sendFeedback() {
         orchestrator.requestChanges(quest.id, feedback: feedback)
         feedback = ""
+    }
+}
+
+struct TicketCard: View {
+    let number: Int
+    let ticket: QuestTicket
+    let numbers: [String: Int]
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("#\(number)")
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .foregroundColor(Theme.secondaryText)
+                Text(ticket.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Theme.primaryText)
+                Spacer()
+                if ticket.done {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(Theme.success)
+                }
+                Text(URL(fileURLWithPath: ticket.repositoryPath).lastPathComponent)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Theme.onPrimaryContainer)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: Theme.radiusSmall).fill(Theme.primaryContainer))
+            }
+            if !ticket.dependsOn.isEmpty {
+                Text("After " + ticket.dependsOn.map { numbers[$0].map { "#\($0)" } ?? $0 }.joined(separator: ", "))
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.secondaryText)
+            }
+            if !ticket.body.isEmpty {
+                Text(ticket.body)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.secondaryText)
+                    .lineLimit(expanded ? nil : 3)
+                    .textSelection(.enabled)
+                Button(expanded ? "Show less" : "Show more") { expanded.toggle() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.primary)
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
     }
 }
