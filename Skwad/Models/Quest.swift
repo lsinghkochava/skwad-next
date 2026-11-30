@@ -57,6 +57,8 @@ struct QuestRun: Codable, Identifiable, Equatable {
     var nudged: Bool
     /// Worktree HEAD when the ticket started; completion requires commits after it.
     var startSha: String?
+    /// Set while the worker waits on the lead after report-quest-blocker; a waiting worker is not stalled.
+    var blockedAt: Date?
     let startedAt: Date
     var updatedAt: Date
 }
@@ -96,6 +98,8 @@ struct QuestWorktree: Codable, Equatable {
     let branch: String
     /// Commit the worktree branched from; ticket commits are verified against it.
     let baseSha: String
+    /// Branch the worktree was cut from and Ship merges back into; optional so earlier quest files still load.
+    var baseBranch: String?
 }
 
 struct QuestDelivery: Codable, Equatable {

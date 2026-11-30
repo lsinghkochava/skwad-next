@@ -27,10 +27,10 @@ final class FakeQuestGit: QuestGit {
     var created: [(repo: String, branch: String, path: String)] = []
     var failingRepositories: Set<String> = []
 
-    func createWorktree(repoPath: String, branch: String, path: String) throws -> String {
+    func createWorktree(repoPath: String, branch: String, path: String) throws -> WorktreeBase {
         if failingRepositories.contains(repoPath) { throw GitError.commandFailed(command: "git worktree add", message: "branch exists", exitCode: 128) }
         created.append((repoPath, branch, path))
-        return "base-\(created.count)"
+        return WorktreeBase(sha: "base-\(created.count)", branch: "main")
     }
 
     /// Commits per worktree path; `head` is the newest one.
@@ -51,9 +51,11 @@ final class FakeQuestGit: QuestGit {
 
     func currentBranch(in path: String) -> String? { "main" }
     func hasUncommittedChanges(in path: String) -> Bool { false }
-    func merge(branch: String, into path: String) throws {
-        if conflictingPaths.contains(path) { throw QuestGitError.conflicts(base: "main") }
+    var mergeBases: [String] = []
+    func merge(branch: String, into path: String, base: String) throws {
+        if conflictingPaths.contains(path) { throw QuestGitError.conflicts(base: base) }
         merged.append((branch, path))
+        mergeBases.append(base)
     }
 }
 
@@ -197,7 +199,7 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertEqual(git.created.map(\.repo), ["/src/api"], "web has no tickets, so no worktree")
         XCTAssertTrue(git.created[0].branch.hasPrefix("quest/csv-export-"))
         XCTAssertEqual(git.created[0].path, "/src/api-\(git.created[0].branch.replacingOccurrences(of: "/", with: "-"))")
-        XCTAssertEqual(updated.worktrees, [QuestWorktree(repositoryPath: "/src/api", path: git.created[0].path, branch: git.created[0].branch, baseSha: "base-1")])
+        XCTAssertEqual(updated.worktrees, [QuestWorktree(repositoryPath: "/src/api", path: git.created[0].path, branch: git.created[0].branch, baseSha: "base-1", baseBranch: "main")])
     }
 
     func testAFailedWorktreeKeepsTheQuestInTicketsAndARetryOnlyCreatesWhatIsMissing() throws {
@@ -460,5 +462,98 @@ final class QuestOrchestratorTests: XCTestCase {
 
     func testTestsNeverUseTheRealQuestFolder() {
         XCTAssertFalse(QuestStore.defaultDirectory.path.contains("Application Support"))
+    }
+
+    // MARK: - Blockers and late completion (live-run bug report)
+
+    func testABlockedWorkerIsNeitherRemindedNorFailedWhileItWaitsForTheLead() throws {
+        let (_, _, a, _, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        try orchestrator.reportBlocker(agentId: apiWorker, message: "Worktree has the wrong base")
+        let before = host.injected.count
+
+        orchestrator.agentWentIdle(apiWorker)
+        orchestrator.agentWentIdle(apiWorker)
+
+        let run = orchestrator.quests[0].runs.last { $0.ticketId == a.id }
+        XCTAssertEqual(run?.status, .running)
+        XCTAssertEqual(run?.nudged, false)
+        XCTAssertNotNil(run?.blockedAt)
+        XCTAssertEqual(host.injected.count, before, "no reminder while blocked")
+    }
+
+    func testTheLeadsAnswerUnblocksTheWorkerAndStallDetectionResumes() throws {
+        let (_, leadId, a, _, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        try orchestrator.reportBlocker(agentId: apiWorker, message: "Need a decision")
+        orchestrator.noteMessage(from: apiWorker, to: leadId)
+        XCTAssertNotNil(orchestrator.quests[0].runs.last { $0.ticketId == a.id }?.blockedAt, "only the lead's message unblocks")
+
+        orchestrator.noteMessage(from: leadId, to: apiWorker)
+        XCTAssertNil(orchestrator.quests[0].runs.last { $0.ticketId == a.id }?.blockedAt)
+        orchestrator.agentWentIdle(apiWorker)
+        XCTAssertTrue(host.injected.last?.text.contains("not marked complete") ?? false)
+        orchestrator.agentWentIdle(apiWorker)
+        XCTAssertEqual(orchestrator.quests[0].runs.last { $0.ticketId == a.id }?.status, .failed)
+    }
+
+    func testAFailedRunIsAnnouncedToTheWorkerAndTheLead() throws {
+        let (_, leadId, _, _, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        orchestrator.agentWentIdle(apiWorker)
+        orchestrator.agentWentIdle(apiWorker)
+        XCTAssertTrue(host.injected.contains { $0.agentId == apiWorker && $0.text.contains("marked failed") })
+        XCTAssertTrue(host.injected.contains { $0.agentId == leadId && $0.text.contains("ticket #1") && $0.text.contains("marked failed") })
+    }
+
+    func testAStaleFailedRunIsNotCompletedWhileItsWorkerRunsAnotherTicket() throws {
+        let (_, _, a, b, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        orchestrator.agentWentIdle(apiWorker)
+        orchestrator.agentWentIdle(apiWorker)
+        let bRun = orchestrator.quests[0].activeRun(forTicket: b.id)
+        XCTAssertNotNil(bRun, "the freed repository already moved on")
+        git.commit("late1", in: worktreePath("/src/api"))
+        XCTAssertThrowsError(try orchestrator.completeTicket(agentId: apiWorker, ticketId: a.id, summary: "", changes: "", tests: ""),
+            "while the worker runs another ticket, a stale failed run is not resurrected")
+    }
+
+    func testLateCompletionOfAFailedRunWhenNothingElseIsRunning() throws {
+        let (quest, leadId) = try questInTickets()
+        let only = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Only", body: "", repositoryPath: "/src/api", dependsOn: [])
+        try orchestrator.approve(quest.id)
+        let apiWorker = host.added[1].id
+        orchestrator.agentWentIdle(apiWorker)
+        orchestrator.agentWentIdle(apiWorker)
+        XCTAssertEqual(orchestrator.quests[0].runs.last?.status, .failed)
+
+        git.commit("514ae11", in: worktreePath("/src/api"))
+        try orchestrator.completeTicket(agentId: apiWorker, ticketId: only.id, summary: "Done after the lead replied", changes: "", tests: "green")
+
+        XCTAssertTrue(orchestrator.quests[0].tickets[0].done)
+        XCTAssertEqual(orchestrator.quests[0].runs.last?.status, .completed)
+        XCTAssertNil(orchestrator.quests[0].runs.last?.error)
+        XCTAssertTrue(orchestrator.quests[0].isReady(.implementation))
+    }
+
+    func testARetryCountsCommitsFromTheOriginalBaseline() throws {
+        let (quest, leadId) = try questInTickets()
+        let only = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Only", body: "", repositoryPath: "/src/api", dependsOn: [])
+        try orchestrator.approve(quest.id)
+        let apiWorker = host.added[1].id
+        git.commit("finished", in: worktreePath("/src/api"))
+        orchestrator.stopTicket(quest.id, ticketId: only.id)
+
+        orchestrator.retryTicket(quest.id, ticketId: only.id)
+        let evidence = try orchestrator.completeTicket(agentId: apiWorker, ticketId: only.id, summary: "", changes: "", tests: "")
+        XCTAssertEqual(evidence.commits, ["finished"], "the commit made before the retry still counts")
+    }
+
+    func testShipMergesIntoTheRecordedBaseBranch() throws {
+        let (quest, leadId, _) = try questInReview()
+        try orchestrator.writeArtifact(agentId: leadId, stage: .review, content: "Good")
+        try orchestrator.approve(quest.id)
+        try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/api")
+        XCTAssertEqual(git.mergeBases, ["main"])
     }
 }

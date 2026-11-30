@@ -295,15 +295,18 @@ final class QuestOrchestrator {
     /// Where the quest branch would merge and how many commits it carries, for the ship card.
     func deliveryDetails(_ quest: Quest, repositoryPath: String) -> (base: String?, commits: Int) {
         guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return (nil, 0) }
-        return (git.currentBranch(in: repositoryPath), git.commits(in: worktree.path, since: worktree.baseSha).count)
+        return (worktree.baseBranch ?? git.currentBranch(in: repositoryPath), git.commits(in: worktree.path, since: worktree.baseSha).count)
     }
 
     func mergeDelivery(_ questId: UUID, repositoryPath: String) throws {
         guard var quest = quests.first(where: { $0.id == questId }), quest.stage == .ship,
               let deliveryIndex = quest.deliveries.firstIndex(where: { $0.repositoryPath == repositoryPath && !$0.merged }),
               let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return }
+        guard let base = worktree.baseBranch ?? git.currentBranch(in: repositoryPath) else {
+            throw QuestGitError.wrongBranch(expected: "the quest's base branch", actual: nil)
+        }
         do {
-            try git.merge(branch: worktree.branch, into: repositoryPath)
+            try git.merge(branch: worktree.branch, into: repositoryPath, base: base)
         } catch QuestGitError.conflicts(let base) {
             if let worker = worker(for: repositoryPath, in: quest) {
                 host?.injectText(QuestPrompts.resolveConflicts(base: base, worktree: worktree), for: worker)
@@ -323,8 +326,12 @@ final class QuestOrchestrator {
     @discardableResult
     func completeTicket(agentId: UUID, ticketId: String, summary: String, changes: String, tests: String) throws -> TicketEvidence {
         guard var quest = quest(forAgent: agentId) else { throw QuestToolError.notInQuest }
-        guard let runIndex = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.ticketId == ticketId && $0.status == .running }),
-              let ticketIndex = quest.tickets.firstIndex(where: { $0.id == ticketId }),
+        // A run that failed while its worker was still finishing is accepted late, as long as the commits are there.
+        guard let ticketIndex = quest.tickets.firstIndex(where: { $0.id == ticketId }),
+              let runIndex = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.ticketId == ticketId && $0.status == .running })
+                ?? quest.runs.lastIndex(where: { $0.agentId == agentId && $0.ticketId == ticketId && $0.status == .failed
+                    && $0.ticketRevision == quest.tickets[ticketIndex].revision && quest.activeRun(forTicket: ticketId) == nil
+                    && !quest.runs.contains { $0.agentId == agentId && $0.status.isActive } }),
               let worktree = quest.worktrees.first(where: { $0.repositoryPath == quest.tickets[ticketIndex].repositoryPath }) else {
             throw QuestToolError.notAssigned(ticketId)
         }
@@ -333,6 +340,8 @@ final class QuestOrchestrator {
 
         let evidence = TicketEvidence(changes: changes, tests: tests, commits: commits)
         quest.runs[runIndex].status = .completed
+        quest.runs[runIndex].error = nil
+        quest.runs[runIndex].blockedAt = nil
         quest.runs[runIndex].summary = summary
         quest.runs[runIndex].evidence = evidence
         quest.runs[runIndex].updatedAt = now()
@@ -348,11 +357,26 @@ final class QuestOrchestrator {
     }
 
     func reportBlocker(agentId: UUID, message: String) throws {
-        guard let quest = quest(forAgent: agentId) else { throw QuestToolError.notInQuest }
+        guard var quest = quest(forAgent: agentId) else { throw QuestToolError.notInQuest }
         guard let leadId = quest.leadAgentId, leadId != agentId else { return }
+        if let index = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.status == .running }) {
+            quest.runs[index].blockedAt = now()
+            quest.runs[index].updatedAt = now()
+            commit(quest)
+        }
         let ticketId = quest.runs.last { $0.agentId == agentId && $0.status.isActive }?.ticketId
         let number = ticketId.flatMap { id in quest.tickets.firstIndex { $0.id == id } }.map { $0 + 1 }
         host?.injectText(QuestPrompts.blocker(from: workerName(agentId, in: quest), number: number, message: message), for: leadId)
+    }
+
+    /// The lead answering a blocked worker un-blocks it, so stall detection applies again from a clean slate.
+    func noteMessage(from sender: UUID, to recipient: UUID) {
+        guard var quest = quest(forAgent: recipient), quest.leadAgentId == sender,
+              let index = quest.runs.lastIndex(where: { $0.agentId == recipient && $0.status == .running && $0.blockedAt != nil }) else { return }
+        quest.runs[index].blockedAt = nil
+        quest.runs[index].nudged = false
+        quest.runs[index].updatedAt = now()
+        commit(quest)
     }
 
     /// Called when an agent goes idle: a worker that stops without completing gets one reminder, then its ticket fails.
@@ -366,12 +390,17 @@ final class QuestOrchestrator {
             return
         }
         guard var quest = quest(forAgent: agentId),
-              let index = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.stage == .implementation && $0.status == .running }) else { return }
+              let index = quest.runs.lastIndex(where: { $0.agentId == agentId && $0.stage == .implementation && $0.status == .running }),
+              quest.runs[index].blockedAt == nil else { return }
         if quest.runs[index].nudged {
             quest.runs[index].status = .failed
             quest.runs[index].error = "The worker stopped without completing the ticket."
             quest.runs[index].updatedAt = now()
             host?.notify(title: "Quest: \(quest.title)", body: "A ticket failed and needs a retry.", agentId: agentId)
+            host?.injectText(QuestPrompts.workerRunFailed, for: agentId)
+            if let leadId = quest.leadAgentId, let ticketIndex = quest.tickets.firstIndex(where: { $0.id == quest.runs[index].ticketId }) {
+                host?.injectText(QuestPrompts.leadRunFailed(number: ticketIndex + 1, ticket: quest.tickets[ticketIndex], worker: workerName(agentId, in: quest)), for: leadId)
+            }
             dispatch(&quest)
         } else {
             quest.runs[index].nudged = true
@@ -403,7 +432,8 @@ final class QuestOrchestrator {
     func retryTicket(_ questId: UUID, ticketId: String) {
         guard var quest = quests.first(where: { $0.id == questId }), canRetry(quest, ticketId: ticketId),
               let ticket = quest.tickets.first(where: { $0.id == ticketId }) else { return }
-        start(ticket, in: &quest)
+        let previousBaseline = quest.runs.last { $0.ticketId == ticketId && $0.ticketRevision == ticket.revision }?.startSha
+        start(ticket, in: &quest, startSha: previousBaseline)
         commit(quest)
     }
 
@@ -414,7 +444,8 @@ final class QuestOrchestrator {
         }
     }
 
-    private func start(_ ticket: QuestTicket, in quest: inout Quest) {
+    /// `startSha` is where this ticket's commits are counted from; a retry keeps the original so earlier commits still count.
+    private func start(_ ticket: QuestTicket, in quest: inout Quest, startSha: String? = nil) {
         guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == ticket.repositoryPath }),
               let number = quest.tickets.firstIndex(where: { $0.id == ticket.id }).map({ $0 + 1 }) else { return }
         let prompt = QuestPrompts.workerTicket(ticket, number: number, quest: quest, worktree: worktree)
@@ -428,7 +459,7 @@ final class QuestOrchestrator {
             agentId = created
         }
         var run = newRun(stage: .implementation, agentId: agentId, ticket: ticket)
-        run.startSha = git.head(in: worktree.path) ?? worktree.baseSha
+        run.startSha = startSha ?? git.head(in: worktree.path) ?? worktree.baseSha
         quest.runs.append(run)
     }
 
@@ -490,7 +521,7 @@ final class QuestOrchestrator {
             let path = GitWorktreeManager.shared.suggestedWorktreePath(repoPath: repository, branchName: branch)
             do {
                 let base = try git.createWorktree(repoPath: repository, branch: branch, path: path)
-                quest.worktrees.append(QuestWorktree(repositoryPath: repository, path: path, branch: branch, baseSha: base))
+                quest.worktrees.append(QuestWorktree(repositoryPath: repository, path: path, branch: branch, baseSha: base.sha, baseBranch: base.branch))
                 commit(quest)
             } catch {
                 throw QuestError.worktreeFailed(repository: repository, reason: error.localizedDescription)

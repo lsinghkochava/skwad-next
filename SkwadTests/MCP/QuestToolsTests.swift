@@ -48,6 +48,8 @@ final class RecordingQuestPort: QuestToolPort, @unchecked Sendable {
     func markFindingFixed(agentId: UUID, findingId: String, evidence: String) async throws {
         calls.append("fixed \(findingId) \(evidence)")
     }
+
+    func noteMessage(from sender: UUID, to recipient: UUID) async {}
 }
 
 final class QuestToolsTests: XCTestCase {

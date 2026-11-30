@@ -10,6 +10,7 @@ protocol QuestToolPort: Sendable {
     func reportBlocker(agentId: UUID, message: String) async throws
     func reportFinding(agentId: UUID, priority: FindingPriority, title: String, body: String, repositoryPath: String, file: String?, line: Int?) async throws -> QuestFinding
     func markFindingFixed(agentId: UUID, findingId: String, evidence: String) async throws
+    func noteMessage(from sender: UUID, to recipient: UUID) async
 }
 
 final class QuestPortWrapper: QuestToolPort, @unchecked Sendable {
@@ -66,6 +67,11 @@ final class QuestPortWrapper: QuestToolPort, @unchecked Sendable {
     func markFindingFixed(agentId: UUID, findingId: String, evidence: String) async throws {
         let quests = try await orchestrator()
         try await MainActor.run { try quests.markFindingFixed(agentId: agentId, findingId: findingId, evidence: evidence) }
+    }
+
+    func noteMessage(from sender: UUID, to recipient: UUID) async {
+        guard let quests = try? await orchestrator() else { return }
+        await MainActor.run { quests.noteMessage(from: sender, to: recipient) }
     }
 }
 

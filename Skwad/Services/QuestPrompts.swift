@@ -74,8 +74,16 @@ enum QuestPrompts {
     }
 
     static let workerReminder = """
-        Skwad: your ticket is not marked complete. If it is done, commit and call complete-quest-ticket. If you are blocked, call report-quest-blocker. If you stop again without either, the ticket will be marked failed.
+        Skwad: your ticket is not marked complete. If it is done, commit and call complete-quest-ticket. If you are blocked, call report-quest-blocker once and wait; Skwad does not fail a ticket while it waits for the lead. If you stop again without either, the ticket will be marked failed.
         """
+
+    static let workerRunFailed = """
+        Skwad: your ticket was marked failed because you stopped without completing it or reporting a blocker. If the work is actually done and committed, call complete-quest-ticket now and it will still be accepted. Otherwise stop and wait; the user can retry it.
+        """
+
+    static func leadRunFailed(number: Int, ticket: QuestTicket, worker: String) -> String {
+        "Skwad: ticket #\(number) \"\(ticket.title)\" was marked failed: \(worker) stopped without completing it. The user can retry it from the quest workbench."
+    }
 
     static func ticketCompleted(number: Int, ticket: QuestTicket, summary: String) -> String {
         "Skwad: ticket #\(number) \"\(ticket.title)\" is done: \(summary)"
