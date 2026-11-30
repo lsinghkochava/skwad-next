@@ -87,7 +87,7 @@ struct QuestWorkbenchView: View {
         case .implementation:
             implementationStage
         case .review:
-            artifactStage(markdown: quest.reviewSummary, empty: "The lead is reviewing the implementation.")
+            reviewStage
         default:
             VStack(spacing: 8) {
                 Text(shownStage.title)
@@ -160,6 +160,66 @@ struct QuestWorkbenchView: View {
             }
         }
         .background(Theme.surfaceLowest)
+    }
+
+    private var reviewStage: some View {
+        VStack(spacing: 0) {
+            Group {
+                if quest.reviewSummary.isEmpty {
+                    Text(quest.findings.isEmpty ? "The lead is reviewing the implementation." : "The lead is still writing the review summary.")
+                        .foregroundColor(Theme.secondaryText)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    MarkdownWebView(markdown: quest.reviewSummary, backgroundColor: Theme.surfaceLowest, isDarkMode: colorScheme == .dark)
+                }
+            }
+            .frame(minHeight: 120, maxHeight: quest.findings.isEmpty ? .infinity : 220)
+            if !quest.findings.isEmpty {
+                Rectangle().fill(Theme.border).frame(height: 1)
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(quest.findings) { finding in
+                            FindingRow(finding: finding, questId: quest.id, editable: shownStage == quest.stage)
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            if shownStage == quest.stage {
+                Rectangle().fill(Theme.border).frame(height: 1)
+                reviewBar
+            }
+        }
+        .background(Theme.surfaceLowest)
+    }
+
+    private var reviewBar: some View {
+        let selected = quest.findings.filter { $0.state == .open && $0.selected }.count
+        let fixing = quest.findings.contains { $0.state == .fixing }
+        return HStack(spacing: 8) {
+            Text(fixing ? "Workers are fixing the selected findings." : "\(quest.findings.filter { $0.state == .open }.count) open · \(quest.findings.filter { $0.state == .fixed }.count) fixed")
+                .font(.system(size: 13))
+                .foregroundColor(Theme.secondaryText)
+            if let errorMessage {
+                Text(errorMessage).font(.system(size: 12)).foregroundColor(Theme.error)
+            }
+            Spacer()
+            Button("Fix \(selected) selected") { orchestrator.fixSelectedFindings(quest.id) }
+                .disabled(selected == 0 || fixing)
+            Button("Re-run review") { orchestrator.rerunReview(quest.id) }
+                .disabled(fixing)
+            Button("Approve and continue") {
+                do {
+                    try orchestrator.approve(quest.id)
+                    errorMessage = nil
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!quest.isReady(.review))
+        }
+        .padding(14)
     }
 
     private var ticketNumbers: [String: Int] {
@@ -383,5 +443,77 @@ struct ImplementationRow: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
+    }
+}
+
+struct FindingRow: View {
+    @Environment(AgentManager.self) private var agentManager
+    let finding: QuestFinding
+    let questId: UUID
+    let editable: Bool
+
+    private var priorityColor: Color {
+        switch finding.priority {
+        case .p0: return Theme.error
+        case .p1: return Theme.warning
+        case .p2: return Theme.primary
+        case .p3: return Theme.secondaryText
+        }
+    }
+
+    private var stateText: String {
+        switch finding.state {
+        case .open: return "Open"
+        case .skipped: return "Skipped"
+        case .fixing: return "Fixing"
+        case .fixed: return "Fixed"
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Toggle("", isOn: Binding(
+                get: { finding.selected && finding.state == .open },
+                set: { agentManager.quests.setFindingSelected(questId, findingId: finding.id, selected: $0) }
+            ))
+            .labelsHidden()
+            .disabled(!editable || finding.state != .open)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text(finding.priority.rawValue.uppercased())
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(priorityColor)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radiusSmall).strokeBorder(priorityColor, lineWidth: 1))
+                    Text(finding.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.primaryText)
+                    Spacer()
+                    Text(stateText)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(finding.state == .fixed ? Theme.success : (finding.state == .fixing ? Theme.warning : Theme.secondaryText))
+                }
+                Text([URL(fileURLWithPath: finding.repositoryPath).lastPathComponent, finding.file.map { f in f + (finding.line.map { ":\($0)" } ?? "") }].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundColor(Theme.secondaryText)
+                if !finding.body.isEmpty {
+                    Text(finding.body)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.secondaryText)
+                        .textSelection(.enabled)
+                }
+                if let evidence = finding.evidence, finding.state == .fixed {
+                    Text("Fix: \(evidence)")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.success)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
+        .opacity(finding.state == .skipped ? 0.6 : 1)
     }
 }
