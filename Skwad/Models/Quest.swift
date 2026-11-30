@@ -61,6 +61,16 @@ struct QuestRun: Codable, Identifiable, Equatable {
     var updatedAt: Date
 }
 
+enum TicketStatus: Equatable {
+    case done
+    case working(agentId: UUID)
+    case failed(String)
+    case stopped
+    case waitingOnDependencies([String])
+    case waitingForRepository
+    case notStarted
+}
+
 enum FindingPriority: String, Codable, CaseIterable { case p0, p1, p2, p3 }
 enum FindingState: String, Codable { case open, skipped, fixing, fixed }
 
@@ -192,6 +202,19 @@ struct Quest: Codable, Identifiable, Equatable {
     func isParked(_ ticket: QuestTicket) -> Bool {
         guard let last = runs.last(where: { $0.ticketId == ticket.id && $0.ticketRevision == ticket.revision }) else { return false }
         return last.status == .failed || last.status == .cancelled
+    }
+
+    func status(of ticket: QuestTicket) -> TicketStatus {
+        if ticket.done { return .done }
+        if let run = activeRun(forTicket: ticket.id) { return .working(agentId: run.agentId) }
+        if let last = runs.last(where: { $0.ticketId == ticket.id && $0.ticketRevision == ticket.revision }) {
+            if last.status == .failed { return .failed(last.error ?? "Failed") }
+            if last.status == .cancelled { return .stopped }
+        }
+        let pending = ticket.dependsOn.filter { id in tickets.first { $0.id == id }?.done != true }
+        if !pending.isEmpty { return .waitingOnDependencies(pending) }
+        if stage == .implementation { return .waitingForRepository }
+        return .notStarted
     }
 
     /// Not done, every dependency done, not parked, and nobody working on it.

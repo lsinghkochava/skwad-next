@@ -142,6 +142,11 @@ final class QuestOrchestrator {
         if activeQuestId == questId { activeQuestId = nil }
     }
 
+    func openAgent(_ agentId: UUID) {
+        activeQuestId = nil
+        host?.focusAgent(agentId)
+    }
+
     func openLead(of questId: UUID) {
         guard let leadId = quests.first(where: { $0.id == questId })?.leadAgentId else { return }
         activeQuestId = nil

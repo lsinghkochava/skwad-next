@@ -99,4 +99,32 @@ final class QuestTests: XCTestCase {
         let decoded = try JSONDecoder().decode(Quest.self, from: JSONEncoder().encode(m))
         XCTAssertEqual(decoded, m)
     }
+
+    func testTicketStatusReflectsRunsDependenciesAndTheStage() throws {
+        var q = quest()
+        let a = try q.upsertTicket(id: nil, title: "A", body: "", repositoryPath: api, dependsOn: [])
+        let b = try q.upsertTicket(id: nil, title: "B", body: "", repositoryPath: web, dependsOn: [a.id])
+        XCTAssertEqual(q.status(of: a), .notStarted)
+        XCTAssertEqual(q.status(of: b), .waitingOnDependencies([a.id]))
+
+        q.stage = .implementation
+        var attempt = run(a)
+        q.runs = [attempt]
+        XCTAssertEqual(q.status(of: q.tickets[0]), .working(agentId: attempt.agentId))
+
+        attempt.status = .failed
+        attempt.error = "stopped without completing"
+        q.runs = [attempt]
+        XCTAssertEqual(q.status(of: q.tickets[0]), .failed("stopped without completing"))
+
+        attempt.status = .cancelled
+        q.runs = [attempt]
+        XCTAssertEqual(q.status(of: q.tickets[0]), .stopped)
+
+        q.runs = []
+        XCTAssertEqual(q.status(of: q.tickets[0]), .waitingForRepository)
+        q.tickets[0].done = true
+        XCTAssertEqual(q.status(of: q.tickets[0]), .done)
+        XCTAssertEqual(q.status(of: q.tickets[1]), .waitingForRepository, "dependency met")
+    }
 }

@@ -84,6 +84,8 @@ struct QuestWorkbenchView: View {
             artifactStage(markdown: quest.requirements, empty: "The lead is interviewing you in its terminal. The brief appears here once it is saved.")
         case .tickets:
             ticketsStage
+        case .implementation:
+            implementationStage
         case .review:
             artifactStage(markdown: quest.reviewSummary, empty: "The lead is reviewing the implementation.")
         default:
@@ -117,6 +119,44 @@ struct QuestWorkbenchView: View {
             if shownStage == quest.stage {
                 Rectangle().fill(Theme.border).frame(height: 1)
                 approvalBar
+            }
+        }
+        .background(Theme.surfaceLowest)
+    }
+
+    private var implementationStage: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(quest.tickets.enumerated()), id: \.element.id) { index, ticket in
+                        ImplementationRow(number: index + 1, ticket: ticket, quest: quest, numbers: ticketNumbers)
+                    }
+                }
+                .padding(16)
+            }
+            if shownStage == quest.stage {
+                Rectangle().fill(Theme.border).frame(height: 1)
+                HStack(spacing: 10) {
+                    let done = quest.tickets.filter(\.done).count
+                    Text("\(done) of \(quest.tickets.count) tickets done")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.secondaryText)
+                    if let errorMessage {
+                        Text(errorMessage).font(.system(size: 12)).foregroundColor(Theme.error)
+                    }
+                    Spacer()
+                    Button("Continue to Review") {
+                        do {
+                            try orchestrator.approve(quest.id)
+                            errorMessage = nil
+                        } catch {
+                            errorMessage = error.localizedDescription
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!quest.isReady(.implementation))
+                }
+                .padding(14)
             }
         }
         .background(Theme.surfaceLowest)
@@ -240,5 +280,108 @@ struct TicketCard: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
+    }
+}
+
+struct ImplementationRow: View {
+    @Environment(AgentManager.self) private var agentManager
+    let number: Int
+    let ticket: QuestTicket
+    let quest: Quest
+    let numbers: [String: Int]
+
+    private var orchestrator: QuestOrchestrator { agentManager.quests }
+    private var status: TicketStatus { quest.status(of: ticket) }
+    private var lastRun: QuestRun? { quest.runs.last { $0.ticketId == ticket.id } }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            statusIcon
+                .frame(width: 18)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text("#\(number)")
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundColor(Theme.secondaryText)
+                    Text(ticket.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.primaryText)
+                    Text(URL(fileURLWithPath: ticket.repositoryPath).lastPathComponent)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Theme.onPrimaryContainer)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: Theme.radiusSmall).fill(Theme.primaryContainer))
+                }
+                Text(statusText)
+                    .font(.system(size: 12))
+                    .foregroundColor(statusColor)
+                if status == .done, let run = lastRun, let evidence = run.evidence {
+                    Text("\(run.summary ?? "") · \(evidence.commits.count) commit\(evidence.commits.count == 1 ? "" : "s")")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.secondaryText)
+                        .textSelection(.enabled)
+                }
+            }
+            Spacer()
+            actions
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private var statusIcon: some View {
+        switch status {
+        case .done: Image(systemName: "checkmark.circle.fill").foregroundColor(Theme.success)
+        case .working: ProgressView().controlSize(.small)
+        case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundColor(Theme.error)
+        case .stopped: Image(systemName: "stop.circle").foregroundColor(Theme.secondaryText)
+        case .waitingOnDependencies, .waitingForRepository, .notStarted: Image(systemName: "circle.dashed").foregroundColor(Theme.secondaryText)
+        }
+    }
+
+    private var statusText: String {
+        switch status {
+        case .done: return "Done"
+        case .working: return lastRun?.nudged == true ? "Working (reminded to finish)" : "Working"
+        case .failed(let reason): return "Failed: \(reason)"
+        case .stopped: return "Stopped"
+        case .waitingOnDependencies(let ids): return "Waiting for " + ids.map { numbers[$0].map { "#\($0)" } ?? $0 }.joined(separator: ", ")
+        case .waitingForRepository: return "Waiting for its repository's current ticket"
+        case .notStarted: return "Not started"
+        }
+    }
+
+    private var statusColor: Color {
+        switch status {
+        case .done: return Theme.success
+        case .working: return Theme.warning
+        case .failed: return Theme.error
+        default: return Theme.secondaryText
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        HStack(spacing: 6) {
+            if let agentId = lastRun?.agentId, agentManager.hasAgent(agentId) {
+                Button("Open worker") { orchestrator.openAgent(agentId) }
+            }
+            switch status {
+            case .working:
+                Button("Stop") { orchestrator.stopTicket(quest.id, ticketId: ticket.id) }
+            case .failed, .stopped:
+                Button("Retry") { orchestrator.retryTicket(quest.id, ticketId: ticket.id) }
+                    .disabled(!orchestrator.canRetry(quest, ticketId: ticket.id))
+                    .help(orchestrator.canRetry(quest, ticketId: ticket.id) ? "Start this ticket again" : "Waits for this repository's current ticket to finish")
+            default:
+                EmptyView()
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
     }
 }
