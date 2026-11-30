@@ -115,3 +115,13 @@ private struct BehindWindowBlur: NSViewRepresentable {
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
+
+extension View {
+    /// The rounded, hairline-bordered surface panes float on over the glass backdrop.
+    func floatingCard() -> some View {
+        self
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
+            .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+    }
+}

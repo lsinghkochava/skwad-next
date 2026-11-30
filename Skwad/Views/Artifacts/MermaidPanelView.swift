@@ -98,7 +98,7 @@ struct MermaidPanelView: View {
 
             if !isCollapsed {
                 Divider()
-                    .background(Color.primary.opacity(0.2))
+                    .background(Theme.border)
 
                 contentView
             }
@@ -207,7 +207,7 @@ struct MermaidPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, isCollapsible ? 8 : 12)
-        .background(Color.primary.opacity(0.05))
+        .background(Theme.surfaceLow)
     }
 
     // MARK: - Theme Picker
@@ -239,7 +239,7 @@ struct MermaidPanelView: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(option == selectedTheme ? Color.primary.opacity(0.08) : Color.clear)
+                            .background(option == selectedTheme ? Theme.surfaceBase : Color.clear)
                             .cornerRadius(4)
                             .contentShape(Rectangle())
                         }

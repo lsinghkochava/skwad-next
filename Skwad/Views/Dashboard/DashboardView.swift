@@ -60,7 +60,6 @@ struct DashboardView: View {
             .frame(height: 32)
             .padding(.leading, 32)
             .padding(.trailing, 16)
-            .background(settings.sidebarBackgroundColor)
 
             // Workspace sections
             GeometryReader { geo in
@@ -80,7 +79,6 @@ struct DashboardView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(settings.effectiveBackgroundColor)
         .overlay(alignment: .topTrailing) {
             DashboardSortPicker(sort: $sort)
                 .padding(.top, 40)
@@ -104,22 +102,23 @@ struct DashboardView: View {
         return VStack(alignment: .leading, spacing: 12) {
             // Workspace header with color bar
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: Theme.radiusSmall)
                     .fill(workspace.color)
-                    .frame(width: 4, height: 24)
+                    .frame(width: 18, height: 18)
+                    .overlay(Text(workspace.initials).font(.system(size: 9, weight: .bold)).foregroundColor(.white))
 
                 if isGlobal {
                     Button {
                         navigateToWorkspaceDashboard(workspace)
                     } label: {
                         Text(workspace.name)
-                            .font(.title2.bold())
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(Theme.primaryText)
                     }
                     .buttonStyle(.plain)
                 } else {
                     Text(workspace.name)
-                        .font(.title2.bold())
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(Theme.primaryText)
                 }
 

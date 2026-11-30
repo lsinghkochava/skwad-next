@@ -60,12 +60,12 @@ struct AgentCardView: View {
         }
         .frame(minHeight: 160)
         .background(cardBackground)
-        .cornerRadius(12)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
                 .strokeBorder(cardBorder, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(isHovered ? 0.15 : 0.08), radius: isHovered ? 8 : 4, y: isHovered ? 4 : 2)
+        .shadow(color: .black.opacity(isHovered ? 0.12 : 0.06), radius: isHovered ? 14 : 8, y: isHovered ? 6 : 3)
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.15)) {
@@ -149,15 +149,15 @@ struct AgentCardView: View {
     // MARK: - Styling
 
     private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 12)
-            .fill(Color.primary.opacity(0.04))
+        RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
+            .fill(Theme.surfaceLowest)
     }
 
     private var cardBorder: Color {
         if agent.state == .input {
             return agent.state.color.opacity(0.6)
         }
-        return Color.primary.opacity(isHovered ? 0.15 : 0.08)
+        return isHovered ? Theme.borderStrong : Theme.border
     }
 
 }

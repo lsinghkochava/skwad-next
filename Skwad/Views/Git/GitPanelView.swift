@@ -22,8 +22,7 @@ struct GitPanelView: View {
             VStack(spacing: 0) {
                 header
 
-                Divider()
-                    .background(Color.primary.opacity(0.2))
+                Rectangle().fill(Theme.border).frame(height: 1)
 
                 if let vm = viewModel {
                     contentView(vm)
@@ -76,7 +75,7 @@ struct GitPanelView: View {
 
     private var resizeHandle: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.1))
+            .fill(Theme.surfaceBase)
             .frame(width: 6)
             .contentShape(Rectangle())
             .gesture(
@@ -144,7 +143,7 @@ struct GitPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Color.primary.opacity(0.05))
+        .background(Theme.surfaceLow)
     }
 
     // MARK: - States
@@ -258,7 +257,7 @@ struct GitPanelView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color.primary.opacity(0.05))
+        .background(Theme.surfaceLow)
     }
 
     private func fileSection(
@@ -349,7 +348,7 @@ struct GitPanelView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Color.primary.opacity(0.05))
+                    .background(Theme.surfaceLow)
 
                     DiffView(diff: diff)
                 }
@@ -442,7 +441,7 @@ struct FileRowView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(isSelected ? Theme.primary.opacity(0.3) : (isHovering ? Color.primary.opacity(0.1) : Color.clear))
+        .background(isSelected ? Theme.primaryContainer : (isHovering ? Theme.surfaceBase : Color.clear))
         .contentShape(Rectangle())
         .onTapGesture {
             onSelect()

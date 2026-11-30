@@ -46,7 +46,7 @@ struct MarkdownPanelView: View {
 
             if !isCollapsed {
                 Divider()
-                    .background(Color.primary.opacity(0.2))
+                    .background(Theme.border)
 
                 ZStack(alignment: .topLeading) {
                     contentView
@@ -130,11 +130,11 @@ struct MarkdownPanelView: View {
                 .padding(6)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.primary.opacity(0.05))
+                        .fill(Theme.surfaceLow)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .stroke(Color.primary.opacity(0.15), lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
                 .focused($isCommentFocused)
                 .onKeyPress(.return, phases: .down) { press in
@@ -348,7 +348,7 @@ struct MarkdownPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, isCollapsible ? 8 : 12)
-        .background(Color.primary.opacity(0.05))
+        .background(Theme.surfaceLow)
     }
 
     // MARK: - States
