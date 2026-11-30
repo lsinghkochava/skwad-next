@@ -210,7 +210,7 @@ struct DetachedWorkspaceView: View {
             .padding(.vertical, 8)
         }
         .frame(height: 40)
-        .background(settings.sidebarBackgroundColor.withAddedContrast(by: 0.03))
+        .background(Theme.shellSidebar)
     }
 
     // MARK: - Terminal Area

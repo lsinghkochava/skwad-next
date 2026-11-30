@@ -7,7 +7,6 @@ extension Notification.Name {
 struct WorkspaceBarView: View {
     @Environment(AgentManager.self) var agentManager
     @ObservedObject private var settings = AppSettings.shared
-    @Environment(\.colorScheme) private var colorScheme
     @Binding var sidebarVisible: Bool
 
     @State private var showingNewWorkspaceSheet = false
@@ -16,19 +15,6 @@ struct WorkspaceBarView: View {
     @State private var workspaceToClose: Workspace?
     @State private var workspaceToDetach: Workspace?
     @State private var suppressDetachWarning = false
-
-    private var backgroundColor: Color {
-        // In previews, use SwiftUI color scheme
-        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
-            return colorScheme == .dark
-                ? Color(white: 0.15)
-                : Color(white: 0.90)
-        }
-        // Use full sidebar color when sidebar is hidden for contrast
-        return sidebarVisible
-            ? settings.sidebarBackgroundColor.withAddedContrast(by: 0.03)
-            : settings.sidebarBackgroundColor
-    }
 
     var body: some View {
         ScrollView {
@@ -44,13 +30,17 @@ struct WorkspaceBarView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "safari")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(agentManager.showGlobalDashboard ? .white : Theme.secondaryText)
-                        .frame(width: 32, height: 32)
+                    Image(systemName: "square.grid.2x2")
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundColor(agentManager.showGlobalDashboard ? Theme.primaryText : Theme.secondaryText)
+                        .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
                         .background(
-                            Circle()
-                                .fill(agentManager.showGlobalDashboard ? Color.accentColor : WorkspaceAvatarView.unselectedColor)
+                            RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                                .fill(Theme.surfaceLowest)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                                .strokeBorder(agentManager.showGlobalDashboard ? Theme.borderStrong : Theme.border, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -131,22 +121,29 @@ struct WorkspaceBarView: View {
                 // Add workspace button
                 Button(action: { showingNewWorkspaceSheet = true }) {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 15, weight: .light))
                         .foregroundColor(Theme.secondaryText)
-                        .frame(width: 32, height: 32)
-                        .contentShape(Circle())
+                        .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
+                        .contentShape(RoundedRectangle(cornerRadius: Theme.radiusLarge))
                         .background(
-                            Circle()
-                                .strokeBorder(Color.gray.opacity(0.4), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                                .fill(Theme.surfaceLowest)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                                .strokeBorder(Theme.border, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)
                 .focusable(false)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 10)
         }
-        .frame(width: 52)
-        .background(backgroundColor)
+        .frame(width: 56)
+        .background(Theme.shellSidebar)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Theme.border).frame(width: 1)
+        }
         .sheet(isPresented: $showingNewWorkspaceSheet) {
             WorkspaceSheet()
         }
@@ -232,33 +229,33 @@ struct WorkspaceAvatarView: View {
     let isSelected: Bool
     let activityStatus: AgentState?
 
-    private let size: CGFloat = 32
-    static let unselectedColor = Color(hex: "#848CAF")!
+    static let size: CGFloat = 35
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Circle()
-            .fill(isSelected ? workspace.color : WorkspaceAvatarView.unselectedColor)
-                .frame(width: size, height: size)
+            RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                .fill(workspace.color.opacity(isSelected ? 1 : 0.55))
+                .frame(width: Self.size, height: Self.size)
                 .overlay(
                     Text(workspace.initials)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(.white)
                 )
+                .padding(2)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.radiusLarge + 2)
+                        .strokeBorder(isSelected ? workspace.color : Color.clear, lineWidth: 2)
+                )
 
-            // Activity indicator dot (color reflects workspace status)
             if let status = activityStatus {
                 Circle()
                     .fill(status.color)
-                    .frame(width: 10, height: 10)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(Color.black.opacity(0.3), lineWidth: 1)
-                    )
-                    .offset(x: 2, y: 2)
+                    .frame(width: 9, height: 9)
+                    .overlay(Circle().strokeBorder(Theme.shellSidebar, lineWidth: 2))
+                    .offset(x: 1, y: 1)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: Self.size + 4, height: Self.size + 4)
         .help(workspace.name)
     }
 }

@@ -18,11 +18,11 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(agent.folder, "/Users/test/my-project")
     }
 
-    func testStatusColors() {
-        XCTAssertEqual(AgentState.idle.color, .green)
-        XCTAssertEqual(AgentState.running.color, .orange)
-        XCTAssertEqual(AgentState.input.color, .red)
-        XCTAssertEqual(AgentState.error.color, .red)
+    func testStatusColorsUseKorusTokens() {
+        XCTAssertEqual(AgentState.idle.color, Theme.success)
+        XCTAssertEqual(AgentState.running.color, Theme.warning)
+        XCTAssertEqual(AgentState.input.color, Theme.primary)
+        XCTAssertEqual(AgentState.error.color, Theme.error)
     }
 
     func testDetectsImageAvatar() {

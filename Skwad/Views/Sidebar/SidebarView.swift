@@ -47,7 +47,7 @@ struct SidebarView: View {
 
             // Agent list
             ScrollView {
-                LazyVStack(spacing: 4) {
+                LazyVStack(spacing: 2) {
                     // Overview row
                     overviewRow
 
@@ -243,34 +243,26 @@ struct SidebarView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .background(agentManager.showDashboard ? Theme.selectionBackground : Color.clear)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(agentManager.showDashboard ? Theme.selectionBorder : Color.primary.opacity(0.5), lineWidth: 1)
-                )
-                .cornerRadius(8)
+                .cornerRadius(Theme.radiusMedium)
                 .contentShape(Rectangle())
                 .help("Dashboard")
             } else {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     Image(systemName: "square.grid.2x2")
-                        .font(.title2)
-                        .foregroundColor(agentManager.showDashboard ? Theme.primaryText : Theme.secondaryText)
-                        .frame(width: 40, height: 40)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.secondaryText)
+                        .frame(width: 18, height: 18)
 
                     Text("Dashboard")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(agentManager.showDashboard ? Theme.primaryText : Theme.secondaryText)
+                        .font(.system(size: 13, weight: agentManager.showDashboard ? .semibold : .regular))
+                        .foregroundColor(Theme.primaryText)
 
                     Spacer()
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 2)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
                 .background(agentManager.showDashboard ? Theme.selectionBackground : Color.clear)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(agentManager.showDashboard ? Theme.selectionBorder : Color.primary.opacity(0.5), lineWidth: 1)
-                )
-                .cornerRadius(8)
+                .cornerRadius(Theme.radiusMedium)
                 .contentShape(Rectangle())
             }
         }
@@ -389,10 +381,7 @@ struct AgentRowView: View {
                     Circle()
                         .fill(agent.state.color)
                         .frame(width: 10, height: 10)
-                        .overlay(
-                            Circle()
-                                .strokeBorder(Color.black.opacity(0.3), lineWidth: 1)
-                        )
+                        .overlay(Circle().strokeBorder(Theme.shellSidebar, lineWidth: 2))
                         .offset(x: 2, y: 2)
                 }
             }
@@ -424,60 +413,59 @@ struct AgentRowView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .background(isSelected ? Theme.selectionBackground : Color.clear)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isSelected ? Theme.selectionBorder : Color.clear, lineWidth: 1)
-        )
-        .cornerRadius(8)
+        .cornerRadius(Theme.radiusMedium)
         .contentShape(Rectangle())
         .help(agent.name)
     }
 
+    private var subtitle: String {
+        let persona = AppSettings.shared.persona(for: agent.personaId)?.name
+        let title = agent.displayTitle.isEmpty ? "Ready" : agent.displayTitle
+        return [persona, title].compactMap { $0 }.joined(separator: " · ")
+    }
+
     var normalBody: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                AvatarView(avatar: agent.avatar, size: 40, font: .largeTitle)
+            HStack(spacing: 8) {
+                AvatarView(avatar: agent.avatar, size: 22, font: .title3)
 
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(agent.name)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                         .foregroundColor(Theme.primaryText)
-
-                    if let personaName = AppSettings.shared.persona(for: agent.personaId)?.name {
-                        HStack(spacing: 3) {
-                            Image(systemName: "person.fill")
-                                .font(.caption2)
-                            Text(personaName)
-                                .lineLimit(1)
-                        }
-                        .font(.callout)
-                        .foregroundColor(Theme.secondaryText)
-                    }
-
-                    Text(agent.displayTitle.isEmpty ? "Ready" : agent.displayTitle)
-                        .font(.callout)
-                        .foregroundColor(Theme.secondaryText)
                         .lineLimit(1)
 
                     HStack(spacing: 4) {
                         if agent.workingFolder != agent.folder {
                             Image(systemName: "arrow.triangle.branch")
-                                .font(.caption2)
-                                .foregroundColor(Theme.secondaryText)
+                                .font(.system(size: 10))
+                                .foregroundColor(Theme.success)
                         }
                         Text(URL(fileURLWithPath: agent.workingFolder).lastPathComponent)
-                            .font(.callout)
-                            .foregroundColor(Theme.secondaryText)
-                            .lineLimit(1)
+                            .layoutPriority(1)
+                        Text("·")
+                        Text(subtitle)
                     }
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.secondaryText)
+                    .lineLimit(1)
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if !agent.isShell {
-                    Circle()
-                        .fill(agent.state.color)
-                        .frame(width: 8, height: 8)
+                    if agent.state == .input {
+                        Text("Input")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(Theme.onPrimaryContainer)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: Theme.radiusSmall).fill(Theme.primaryContainer))
+                    } else {
+                        Circle()
+                            .fill(agent.state.color)
+                            .frame(width: 7, height: 7)
+                    }
                 }
             }
 
@@ -499,18 +487,14 @@ struct AgentRowView: View {
                         }
                     }
                 }
-                .padding(.top, 6)
-                .padding(.leading, 52)
+                .padding(.top, 4)
+                .padding(.leading, 30)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .background(isSelected ? Theme.selectionBackground : Color.clear)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isSelected ? Theme.selectionBorder : Color.clear, lineWidth: 1)
-        )
-        .cornerRadius(8)
+        .cornerRadius(Theme.radiusMedium)
         .contentShape(Rectangle())
     }
 }

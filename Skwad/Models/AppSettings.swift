@@ -152,7 +152,7 @@ class AppSettings: ObservableObject {
         switch AppearanceMode(rawValue: appearanceMode) {
         case .auto:
             // Determine appearance from terminal background color
-            let bgColor = effectiveBackgroundColor
+            let bgColor = terminalSurfaceColor
             NSApp.appearance = NSAppearance(named: bgColor.isLight ? .aqua : .darkAqua)
         case .light:
             NSApp.appearance = NSAppearance(named: .aqua)
@@ -633,34 +633,16 @@ class AppSettings: ObservableObject {
         NSColor(terminalForegroundColor)
     }
 
-    var sidebarBackgroundColor: Color {
-        // In previews, no terminal is running — use system colors so SwiftUI color scheme works
-        guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == nil else {
-            return Color(nsColor: .windowBackgroundColor)
-        }
-        switch AppearanceMode(rawValue: appearanceMode) {
-        case .light, .dark, .system:
-            return Color(nsColor: .windowBackgroundColor)
-        case .auto, .none:
-            return effectiveBackgroundColor.darkened(by: 0.05)
-        }
-    }
+    var sidebarBackgroundColor: Color { Theme.shellSidebar }
 
-    /// Returns the effective background color based on terminal engine and appearance mode
-    var effectiveBackgroundColor: Color {
-        // In previews, no terminal is running — use system colors so SwiftUI color scheme works
-        guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == nil else {
-            return Color(nsColor: .controlBackgroundColor)
+    var effectiveBackgroundColor: Color { Theme.shellMain }
+
+    /// The terminal's own background, which the appearance mode follows in auto.
+    var terminalSurfaceColor: Color {
+        if terminalEngine == "ghostty" {
+            return ghosttyBackgroundColor ?? defaultGhosttyBackground
         }
-        switch AppearanceMode(rawValue: appearanceMode) {
-        case .light, .dark, .system:
-            return Color(nsColor: .controlBackgroundColor)
-        case .auto, .none:
-            if terminalEngine == "ghostty" {
-                return ghosttyBackgroundColor ?? defaultGhosttyBackground
-            }
-            return terminalBackgroundColor
-        }
+        return terminalBackgroundColor
     }
 
     /// Default dark background for Ghostty mode
