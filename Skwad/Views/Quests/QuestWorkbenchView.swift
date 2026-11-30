@@ -1,17 +1,17 @@
 import SwiftUI
 
-struct MissionWorkbenchView: View {
+struct QuestWorkbenchView: View {
     @Environment(AgentManager.self) private var agentManager
     @Environment(\.colorScheme) private var colorScheme
-    let mission: Mission
+    let quest: Quest
 
-    @State private var viewedStage: MissionStage?
+    @State private var viewedStage: QuestStage?
     @State private var feedback = ""
     @State private var errorMessage: String?
 
-    private var orchestrator: MissionOrchestrator { agentManager.missions }
-    private var shownStage: MissionStage { viewedStage ?? mission.stage }
-    private var currentRun: MissionRun? { mission.runs.last { $0.stage == mission.stage } }
+    private var orchestrator: QuestOrchestrator { agentManager.quests }
+    private var shownStage: QuestStage { viewedStage ?? quest.stage }
+    private var currentRun: QuestRun? { quest.runs.last { $0.stage == quest.stage } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -24,28 +24,28 @@ struct MissionWorkbenchView: View {
                 .padding(EdgeInsets(top: 0, leading: 16, bottom: 16, trailing: 16))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onChange(of: mission.stage) { _, _ in viewedStage = nil }
+        .onChange(of: quest.stage) { _, _ in viewedStage = nil }
     }
 
     private var header: some View {
         HStack(spacing: 10) {
             Image(systemName: "flag.checkered")
                 .foregroundColor(Theme.primary)
-            Text(mission.title)
+            Text(quest.title)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(Theme.primaryText)
                 .lineLimit(1)
             Spacer()
-            Button("Open lead") { orchestrator.openLead(of: mission.id) }
+            Button("Open lead") { orchestrator.openLead(of: quest.id) }
                 .buttonStyle(.bordered)
             Button {
-                orchestrator.activeMissionId = nil
+                orchestrator.activeQuestId = nil
             } label: {
                 Image(systemName: "xmark")
                     .foregroundColor(Theme.secondaryText)
             }
             .buttonStyle(.plain)
-            .help("Close mission")
+            .help("Close quest")
         }
         .padding(.horizontal, 24)
         .padding(.top, 40)
@@ -54,14 +54,14 @@ struct MissionWorkbenchView: View {
 
     private var stageTabs: some View {
         HStack(spacing: 6) {
-            ForEach(MissionStage.allCases, id: \.self) { stage in
-                let reached = MissionStage.allCases.firstIndex(of: stage)! <= MissionStage.allCases.firstIndex(of: mission.stage)!
+            ForEach(QuestStage.allCases, id: \.self) { stage in
+                let reached = QuestStage.allCases.firstIndex(of: stage)! <= QuestStage.allCases.firstIndex(of: quest.stage)!
                 Button {
-                    viewedStage = stage == mission.stage ? nil : stage
+                    viewedStage = stage == quest.stage ? nil : stage
                 } label: {
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(stage == mission.stage ? Theme.primary : (reached ? Theme.success : Theme.border))
+                            .fill(stage == quest.stage ? Theme.primary : (reached ? Theme.success : Theme.border))
                             .frame(width: 7, height: 7)
                         Text(stage.title)
                             .font(.system(size: 13, weight: stage == shownStage ? .semibold : .regular))
@@ -81,9 +81,9 @@ struct MissionWorkbenchView: View {
     private var content: some View {
         switch shownStage {
         case .requirements:
-            artifactStage(markdown: mission.requirements, empty: "The lead is interviewing you in its terminal. The brief appears here once it is saved.")
+            artifactStage(markdown: quest.requirements, empty: "The lead is interviewing you in its terminal. The brief appears here once it is saved.")
         case .review:
-            artifactStage(markdown: mission.reviewSummary, empty: "The lead is reviewing the implementation.")
+            artifactStage(markdown: quest.reviewSummary, empty: "The lead is reviewing the implementation.")
         default:
             VStack(spacing: 8) {
                 Text(shownStage.title)
@@ -105,7 +105,7 @@ struct MissionWorkbenchView: View {
             } else {
                 MarkdownWebView(markdown: markdown, backgroundColor: Theme.surfaceLowest, isDarkMode: colorScheme == .dark)
             }
-            if shownStage == mission.stage {
+            if shownStage == quest.stage {
                 Rectangle().fill(Theme.border).frame(height: 1)
                 approvalBar
             }
@@ -132,14 +132,14 @@ struct MissionWorkbenchView: View {
                     .disabled(feedback.trimmingCharacters(in: .whitespaces).isEmpty)
                 Button("Approve and continue") {
                     do {
-                        try orchestrator.approve(mission.id)
+                        try orchestrator.approve(quest.id)
                         errorMessage = nil
                     } catch {
                         errorMessage = error.localizedDescription
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!mission.isReady(mission.stage))
+                .disabled(!quest.isReady(quest.stage))
             }
             if let errorMessage {
                 Text(errorMessage)
@@ -153,13 +153,13 @@ struct MissionWorkbenchView: View {
     private var statusLine: String {
         switch currentRun?.status {
         case .awaitingApproval: return "Awaiting your approval: \(currentRun?.summary ?? "")"
-        case .running: return "The lead is working on the \(mission.stage.title.lowercased())."
-        default: return mission.stage.title
+        case .running: return "The lead is working on the \(quest.stage.title.lowercased())."
+        default: return quest.stage.title
         }
     }
 
     private func sendFeedback() {
-        orchestrator.requestChanges(mission.id, feedback: feedback)
+        orchestrator.requestChanges(quest.id, feedback: feedback)
         feedback = ""
     }
 }

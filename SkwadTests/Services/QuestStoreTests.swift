@@ -1,11 +1,11 @@
 import XCTest
 @testable import Skwad
 
-final class MissionStoreTests: XCTestCase {
+final class QuestStoreTests: XCTestCase {
     private var directory: URL!
 
     override func setUp() {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("MissionStoreTests-\(UUID().uuidString)")
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("QuestStoreTests-\(UUID().uuidString)")
     }
 
     override func tearDown() {
@@ -13,10 +13,10 @@ final class MissionStoreTests: XCTestCase {
     }
 
     func testSavesLoadsInCreationOrderAndDeletes() throws {
-        let store = MissionStore(directory: directory)
-        var first = Mission(workspaceId: UUID(), title: "First", repositoryPaths: ["/src/a"], now: Date(timeIntervalSince1970: 100))
+        let store = QuestStore(directory: directory)
+        var first = Quest(workspaceId: UUID(), title: "First", repositoryPaths: ["/src/a"], now: Date(timeIntervalSince1970: 100))
         first.requirements = "# Brief"
-        let second = Mission(workspaceId: UUID(), title: "Second", repositoryPaths: ["/src/b"], now: Date(timeIntervalSince1970: 200))
+        let second = Quest(workspaceId: UUID(), title: "Second", repositoryPaths: ["/src/b"], now: Date(timeIntervalSince1970: 200))
         try store.save(second)
         try store.save(first)
 
@@ -28,15 +28,15 @@ final class MissionStoreTests: XCTestCase {
     }
 
     func testSkipsAnUnreadableFileAndKeepsTheRest() throws {
-        let store = MissionStore(directory: directory)
-        let mission = Mission(workspaceId: UUID(), title: "Kept", repositoryPaths: ["/src/a"])
-        try store.save(mission)
+        let store = QuestStore(directory: directory)
+        let quest = Quest(workspaceId: UUID(), title: "Kept", repositoryPaths: ["/src/a"])
+        try store.save(quest)
         try Data("{ not json".utf8).write(to: directory.appendingPathComponent("\(UUID().uuidString).json"))
 
-        XCTAssertEqual(store.loadAll(), [mission])
+        XCTAssertEqual(store.loadAll(), [quest])
     }
 
     func testLoadingAMissingDirectoryReturnsNothing() {
-        XCTAssertEqual(MissionStore(directory: directory).loadAll(), [])
+        XCTAssertEqual(QuestStore(directory: directory).loadAll(), [])
     }
 }

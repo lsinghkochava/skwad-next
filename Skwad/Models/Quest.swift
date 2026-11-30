@@ -1,6 +1,6 @@
 import Foundation
 
-enum MissionStage: String, Codable, CaseIterable {
+enum QuestStage: String, Codable, CaseIterable {
     case requirements, tickets, implementation, review, ship
 
     var title: String {
@@ -13,14 +13,14 @@ enum MissionStage: String, Codable, CaseIterable {
         }
     }
 
-    var next: MissionStage? {
+    var next: QuestStage? {
         let all = Self.allCases
         guard let index = all.firstIndex(of: self), index + 1 < all.count else { return nil }
         return all[index + 1]
     }
 }
 
-struct MissionTicket: Codable, Identifiable, Equatable {
+struct QuestTicket: Codable, Identifiable, Equatable {
     let id: String
     /// Bumped whenever the content changes; a revised ticket must be implemented again.
     var revision: Int
@@ -37,19 +37,19 @@ struct TicketEvidence: Codable, Equatable {
     var commits: [String]
 }
 
-enum MissionRunStatus: String, Codable {
+enum QuestRunStatus: String, Codable {
     case running, awaitingApproval, completed, failed, cancelled
 
     var isActive: Bool { self == .running || self == .awaitingApproval }
 }
 
-struct MissionRun: Codable, Identifiable, Equatable {
+struct QuestRun: Codable, Identifiable, Equatable {
     let id: String
-    let stage: MissionStage
+    let stage: QuestStage
     let agentId: UUID
     var ticketId: String?
     var ticketRevision: Int?
-    var status: MissionRunStatus
+    var status: QuestRunStatus
     var summary: String?
     var error: String?
     var evidence: TicketEvidence?
@@ -62,7 +62,7 @@ struct MissionRun: Codable, Identifiable, Equatable {
 enum FindingPriority: String, Codable, CaseIterable { case p0, p1, p2, p3 }
 enum FindingState: String, Codable { case open, skipped, fixing, fixed }
 
-struct MissionFinding: Codable, Identifiable, Equatable {
+struct QuestFinding: Codable, Identifiable, Equatable {
     let id: String
     var priority: FindingPriority
     var title: String
@@ -75,7 +75,7 @@ struct MissionFinding: Codable, Identifiable, Equatable {
     var evidence: String?
 }
 
-struct MissionWorktree: Codable, Equatable {
+struct QuestWorktree: Codable, Equatable {
     let repositoryPath: String
     let path: String
     let branch: String
@@ -83,14 +83,14 @@ struct MissionWorktree: Codable, Equatable {
     let baseSha: String
 }
 
-struct MissionDelivery: Codable, Equatable {
+struct QuestDelivery: Codable, Equatable {
     let repositoryPath: String
     var merged: Bool
     var mergedAt: Date?
 }
 
-enum MissionError: LocalizedError, Equatable {
-    case stageNotReady(MissionStage)
+enum QuestError: LocalizedError, Equatable {
+    case stageNotReady(QuestStage)
     case unknownRepository(String)
     case unknownTicket(String)
     case dependencyCycle
@@ -100,7 +100,7 @@ enum MissionError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .stageNotReady(let stage): return "\(stage.title) is not ready to approve yet."
-        case .unknownRepository(let path): return "\(path) is not one of this mission's repositories."
+        case .unknownRepository(let path): return "\(path) is not one of this quest's repositories."
         case .unknownTicket(let id): return "Unknown ticket \(id)."
         case .dependencyCycle: return "These dependencies would create a cycle."
         case .emptyField(let name): return "\(name) cannot be empty."
@@ -109,21 +109,23 @@ enum MissionError: LocalizedError, Equatable {
     }
 }
 
-struct Mission: Codable, Identifiable, Equatable {
+struct Quest: Codable, Identifiable, Equatable {
     let id: UUID
     let workspaceId: UUID
     var title: String
-    var stage: MissionStage
+    /// What the user asked for when starting the quest; optional so earlier quest files still load.
+    var details: String?
+    var stage: QuestStage
     var completed: Bool
     var repositoryPaths: [String]
     var leadAgentId: UUID?
     var requirements: String
     var reviewSummary: String
-    var tickets: [MissionTicket]
-    var runs: [MissionRun]
-    var findings: [MissionFinding]
-    var worktrees: [MissionWorktree]
-    var deliveries: [MissionDelivery]
+    var tickets: [QuestTicket]
+    var runs: [QuestRun]
+    var findings: [QuestFinding]
+    var worktrees: [QuestWorktree]
+    var deliveries: [QuestDelivery]
     let createdAt: Date
     var updatedAt: Date
 
@@ -148,7 +150,7 @@ struct Mission: Codable, Identifiable, Equatable {
 
     // MARK: - Stage rules
 
-    func isReady(_ stage: MissionStage) -> Bool {
+    func isReady(_ stage: QuestStage) -> Bool {
         switch stage {
         case .requirements:
             return !requirements.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -164,10 +166,10 @@ struct Mission: Codable, Identifiable, Equatable {
     }
 
     mutating func advance(now: Date = Date()) throws {
-        guard isReady(stage), let next = stage.next else { throw MissionError.stageNotReady(stage) }
+        guard isReady(stage), let next = stage.next else { throw QuestError.stageNotReady(stage) }
         stage = next
         if next == .ship {
-            deliveries = worktrees.map { MissionDelivery(repositoryPath: $0.repositoryPath, merged: false, mergedAt: nil) }
+            deliveries = worktrees.map { QuestDelivery(repositoryPath: $0.repositoryPath, merged: false, mergedAt: nil) }
         }
         updatedAt = now
     }
@@ -178,22 +180,22 @@ struct Mission: Codable, Identifiable, Equatable {
 
     // MARK: - Tickets
 
-    func activeRun(forTicket id: String) -> MissionRun? {
+    func activeRun(forTicket id: String) -> QuestRun? {
         runs.first { $0.ticketId == id && $0.status.isActive }
     }
 
     /// Not done, every dependency done, and nobody working on it.
-    var readyTickets: [MissionTicket] {
+    var readyTickets: [QuestTicket] {
         let doneIds = Set(tickets.filter(\.done).map(\.id))
         return tickets.filter { !$0.done && Set($0.dependsOn).isSubset(of: doneIds) && activeRun(forTicket: $0.id) == nil }
     }
 
     /// Ready tickets to start now: tickets in one repository run one at a time, repositories run in parallel.
-    var dispatchableTickets: [MissionTicket] {
+    var dispatchableTickets: [QuestTicket] {
         var busy = Set(runs.filter { $0.stage == .implementation && $0.status.isActive }.compactMap { run in
             run.ticketId.flatMap { id in tickets.first { $0.id == id }?.repositoryPath }
         })
-        var picked: [MissionTicket] = []
+        var picked: [QuestTicket] = []
         for ticket in readyTickets where !busy.contains(ticket.repositoryPath) {
             picked.append(ticket)
             busy.insert(ticket.repositoryPath)
@@ -202,13 +204,13 @@ struct Mission: Codable, Identifiable, Equatable {
     }
 
     @discardableResult
-    mutating func upsertTicket(id: String?, title: String, body: String, repositoryPath: String, dependsOn: [String], now: Date = Date()) throws -> MissionTicket {
+    mutating func upsertTicket(id: String?, title: String, body: String, repositoryPath: String, dependsOn: [String], now: Date = Date()) throws -> QuestTicket {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { throw MissionError.emptyField("title") }
-        guard repositoryPaths.contains(repositoryPath) else { throw MissionError.unknownRepository(repositoryPath) }
+        guard !title.isEmpty else { throw QuestError.emptyField("title") }
+        guard repositoryPaths.contains(repositoryPath) else { throw QuestError.unknownRepository(repositoryPath) }
         let ticketId = id ?? "ticket-\(tickets.count + 1)-\(UUID().uuidString.prefix(6).lowercased())"
         for dependency in dependsOn where dependency == ticketId || !tickets.contains(where: { $0.id == dependency }) {
-            throw dependency == ticketId ? MissionError.dependencyCycle : MissionError.unknownTicket(dependency)
+            throw dependency == ticketId ? QuestError.dependencyCycle : QuestError.unknownTicket(dependency)
         }
 
         var updated = tickets
@@ -225,16 +227,16 @@ struct Mission: Codable, Identifiable, Equatable {
             }
             updated[index] = ticket
         } else {
-            guard id == nil else { throw MissionError.unknownTicket(ticketId) }
-            updated.append(MissionTicket(id: ticketId, revision: 0, title: title, body: body, repositoryPath: repositoryPath, dependsOn: dependsOn, done: false))
+            guard id == nil else { throw QuestError.unknownTicket(ticketId) }
+            updated.append(QuestTicket(id: ticketId, revision: 0, title: title, body: body, repositoryPath: repositoryPath, dependsOn: dependsOn, done: false))
         }
-        guard !Self.hasCycle(updated) else { throw MissionError.dependencyCycle }
+        guard !Self.hasCycle(updated) else { throw QuestError.dependencyCycle }
         tickets = updated
         updatedAt = now
         return updated.first { $0.id == ticketId }!
     }
 
-    static func hasCycle(_ tickets: [MissionTicket]) -> Bool {
+    static func hasCycle(_ tickets: [QuestTicket]) -> Bool {
         let edges = Dictionary(uniqueKeysWithValues: tickets.map { ($0.id, $0.dependsOn) })
         var visiting = Set<String>()
         var visited = Set<String>()

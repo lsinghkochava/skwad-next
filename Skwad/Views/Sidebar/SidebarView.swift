@@ -7,7 +7,7 @@ struct SidebarView: View {
     @Binding var forkPrefill: AgentPrefill?
     var isCompact: Bool = false
     @State private var showingNewAgentSheet = false
-    @State private var showingNewMissionSheet = false
+    @State private var showingNewQuestSheet = false
     @State private var agentToEdit: Agent?
     @State private var showBroadcastSheet = false
     @State private var broadcastMessage = ""
@@ -53,7 +53,7 @@ struct SidebarView: View {
                     overviewRow
 
                     if !isCompact {
-                        missionsSection
+                        questsSection
                     }
 
                     ForEach(agentManager.currentWorkspaceAgents.filter { !$0.isCompanion }) { agent in
@@ -203,8 +203,8 @@ struct SidebarView: View {
         .frame(minWidth: 64)
         .ignoresSafeArea()
         .background(settings.sidebarBackgroundColor)
-        .sheet(isPresented: $showingNewMissionSheet) {
-            NewMissionSheet()
+        .sheet(isPresented: $showingNewQuestSheet) {
+            NewQuestSheet()
         }
         .sheet(isPresented: $showingNewAgentSheet) {
             AgentSheet()
@@ -238,43 +238,43 @@ struct SidebarView: View {
         }
     }
 
-    // MARK: - Missions
+    // MARK: - Quests
 
-    private var missionsSection: some View {
-        let missions = agentManager.currentWorkspaceId.map { agentManager.missions.missions(inWorkspace: $0) } ?? []
+    private var questsSection: some View {
+        let quests = agentManager.currentWorkspaceId.map { agentManager.quests.quests(inWorkspace: $0) } ?? []
         return VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("Missions")
+                Text("Quests")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Theme.secondaryText)
                 Spacer()
                 Button {
-                    showingNewMissionSheet = true
+                    showingNewQuestSheet = true
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(Theme.secondaryText)
                 }
                 .buttonStyle(.plain)
-                .help("New Mission")
+                .help("New Quest")
             }
             .padding(.horizontal, 8)
             .padding(.top, 8)
             .padding(.bottom, 2)
 
-            ForEach(missions) { mission in
-                let selected = agentManager.missions.activeMissionId == mission.id
+            ForEach(quests) { quest in
+                let selected = agentManager.quests.activeQuestId == quest.id
                 HStack(spacing: 8) {
-                    Image(systemName: mission.isShipped ? "checkmark.seal" : "flag.checkered")
+                    Image(systemName: quest.isShipped ? "checkmark.seal" : "flag.checkered")
                         .font(.system(size: 12))
-                        .foregroundColor(mission.isShipped ? Theme.success : Theme.primary)
+                        .foregroundColor(quest.isShipped ? Theme.success : Theme.primary)
                         .frame(width: 18)
-                    Text(mission.title)
+                    Text(quest.title)
                         .font(.system(size: 13, weight: selected ? .semibold : .regular))
                         .foregroundColor(Theme.primaryText)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    Text(mission.stage.title)
+                    Text(quest.stage.title)
                         .font(.system(size: 11))
                         .foregroundColor(Theme.secondaryText)
                 }
@@ -285,12 +285,12 @@ struct SidebarView: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     agentManager.showDashboard = false
-                    agentManager.missions.activeMissionId = mission.id
+                    agentManager.quests.activeQuestId = quest.id
                 }
                 .contextMenu {
-                    Button("Open lead") { agentManager.missions.openLead(of: mission.id) }
+                    Button("Open lead") { agentManager.quests.openLead(of: quest.id) }
                     Divider()
-                    Button("Delete Mission", role: .destructive) { agentManager.missions.delete(mission.id) }
+                    Button("Delete Quest", role: .destructive) { agentManager.quests.delete(quest.id) }
                 }
             }
         }
@@ -336,7 +336,7 @@ struct SidebarView: View {
         .padding(.bottom, 4)
         .onTapGesture {
             withAnimation(.easeInOut(duration: 0.25)) {
-                agentManager.missions.activeMissionId = nil
+                agentManager.quests.activeQuestId = nil
                 agentManager.showDashboard.toggle()
             }
         }

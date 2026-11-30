@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct NewMissionSheet: View {
+struct NewQuestSheet: View {
     @Environment(AgentManager.self) private var agentManager
     @Environment(\.dismiss) private var dismiss
 
@@ -8,7 +8,7 @@ struct NewMissionSheet: View {
     @State private var selectedRepositories: Set<String> = []
     @State private var agentType = "claude"
 
-    /// The repositories a mission can target: the folders of this workspace's agents.
+    /// The repositories a quest can target: the folders of this workspace's agents.
     static func repositories(from agents: [Agent]) -> [String] {
         var seen = Set<String>()
         return agents.filter { !$0.isCompanion && !$0.isShell }.map(\.folder).filter { seen.insert($0).inserted }
@@ -20,7 +20,7 @@ struct NewMissionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("New Mission")
+                Text("New Quest")
                     .font(.system(size: 17, weight: .semibold))
                 Text("A lead agent shapes the brief with you, then tickets, implementation, review and ship.")
                     .font(.system(size: 13))
@@ -28,7 +28,11 @@ struct NewMissionSheet: View {
             }
 
             Form {
-                TextField("Outcome", text: $title, prompt: Text("Add CSV export to the reporting page"))
+                Section("What should this quest deliver?") {
+                    TextField("", text: $title, prompt: Text("Describe the outcome, constraints and how you'll know it works. The first line becomes the quest's title."), axis: .vertical)
+                        .lineLimit(6...14)
+                        .labelsHidden()
+                }
                 Picker("Lead agent", selection: $agentType) {
                     Text("Claude Code").tag("claude")
                     Text("Codex").tag("codex")
@@ -57,9 +61,9 @@ struct NewMissionSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Start Mission") {
+                Button("Start Quest") {
                     guard let workspaceId = agentManager.currentWorkspaceId else { return }
-                    agentManager.missions.createMission(title: title, workspaceId: workspaceId, repositoryPaths: orderedSelection, agentType: agentType)
+                    agentManager.quests.createQuest(description: title, workspaceId: workspaceId, repositoryPaths: orderedSelection, agentType: agentType)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -68,7 +72,7 @@ struct NewMissionSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 520, height: 520)
+        .frame(width: 560, height: 640)
         .onAppear {
             if repositories.count == 1 { selectedRepositories = Set(repositories) }
         }

@@ -1,14 +1,14 @@
 import Foundation
 
-/// The git operations a mission performs, so orchestration can be tested without repositories.
-protocol MissionGit {
+/// The git operations a quest performs, so orchestration can be tested without repositories.
+protocol QuestGit {
     /// Creates a worktree on a new branch and returns the commit it starts from.
     func createWorktree(repoPath: String, branch: String, path: String) throws -> String
     /// Commits on the worktree's branch since `base`, newest first.
     func commits(in path: String, since base: String) -> [String]
 }
 
-struct LiveMissionGit: MissionGit {
+struct LiveQuestGit: QuestGit {
     private let cli = GitCLI.shared
 
     func createWorktree(repoPath: String, branch: String, path: String) throws -> String {
@@ -22,13 +22,13 @@ struct LiveMissionGit: MissionGit {
     }
 }
 
-enum MissionNaming {
-    /// `mission/<slug>-<suffix>`: readable, and unique across missions with similar titles.
+enum QuestNaming {
+    /// `quest/<slug>-<suffix>`: readable, and unique across quests with similar titles.
     static func branch(for title: String, suffix: String = String(UUID().uuidString.prefix(4)).lowercased()) -> String {
         let slug = title.lowercased()
             .map { $0.isLetter || $0.isNumber ? $0 : "-" }
             .reduce(into: "") { result, char in if !(char == "-" && result.hasSuffix("-")) { result.append(char) } }
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-        return "mission/\(String(slug.prefix(40)).trimmingCharacters(in: CharacterSet(charactersIn: "-")))-\(suffix)"
+        return "quest/\(String(slug.prefix(40)).trimmingCharacters(in: CharacterSet(charactersIn: "-")))-\(suffix)"
     }
 }
