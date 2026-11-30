@@ -73,6 +73,7 @@ class TerminalSessionController: ObservableObject {
     /// Session ID to resume or fork (used once at launch, then ignored)
     let resumeSessionId: String?
     let initialPrompt: String?
+    let additionalDirectories: [String]
 
     /// If true, fork the session instead of resuming in place
     let forkSession: Bool
@@ -133,6 +134,7 @@ class TerminalSessionController: ObservableObject {
         resumeSessionId: String? = nil,
         forkSession: Bool = false,
         initialPrompt: String? = nil,
+        additionalDirectories: [String] = [],
         activityTracking: ActivityTracking = .all,
         idleTimeout: TimeInterval = TimingConstants.idleTimeout,
         onStatusChange: @escaping (_ status: AgentState, _ source: ActivitySource) -> Void,
@@ -147,6 +149,7 @@ class TerminalSessionController: ObservableObject {
         self.resumeSessionId = resumeSessionId
         self.forkSession = forkSession
         self.initialPrompt = initialPrompt
+        self.additionalDirectories = additionalDirectories
         self.activityTracking = activityTracking
         self.idleTimeout = idleTimeout
         self.onStatusChange = onStatusChange
@@ -232,7 +235,8 @@ class TerminalSessionController: ObservableObject {
             resumeSessionId: resumeSessionId,
             forkSession: forkSession,
             persona: persona,
-            initialPrompt: initialPrompt
+            initialPrompt: initialPrompt,
+            additionalDirectories: additionalDirectories
         )
         return TerminalCommandBuilder.buildInitializationCommand(
             folder: folder,

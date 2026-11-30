@@ -982,4 +982,12 @@ final class TerminalCommandBuilderTests: XCTestCase {
         let plain = TerminalCommandBuilder.buildAgentCommand(for: "claude", settings: settings, agentId: agentId)
         XCTAssertTrue(plain.contains(TerminalCommandBuilder.registrationUserPrompt), "no initial prompt keeps today's behaviour")
     }
+
+    func testAdditionalDirectoriesBecomeAddDirFlagsForClaudeOnly() {
+        let settings = AppSettings.shared
+        let claude = TerminalCommandBuilder.buildAgentCommand(for: "claude", settings: settings, additionalDirectories: ["/src/web", "/src/my app"])
+        XCTAssertTrue(claude.contains(" --add-dir \"/src/web\" --add-dir \"/src/my app\""))
+        let codex = TerminalCommandBuilder.buildAgentCommand(for: "codex", settings: settings, additionalDirectories: ["/src/web"])
+        XCTAssertFalse(codex.contains("--add-dir"))
+    }
 }

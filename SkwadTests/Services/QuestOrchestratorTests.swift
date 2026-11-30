@@ -3,14 +3,14 @@ import XCTest
 
 @MainActor
 final class FakeQuestHost: QuestAgentHost {
-    struct Added: Equatable { let id: UUID; let folder: String; let name: String; let agentType: String; let initialPrompt: String }
+    struct Added: Equatable { let id: UUID; let folder: String; let name: String; let agentType: String; let initialPrompt: String; let additionalDirectories: [String] }
     var added: [Added] = []
     var injected: [(text: String, agentId: UUID)] = []
     var focused: [UUID] = []
 
-    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String) -> UUID? {
+    func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String, additionalDirectories: [String]) -> UUID? {
         let id = UUID()
-        added.append(Added(id: id, folder: folder, name: name, agentType: agentType, initialPrompt: initialPrompt))
+        added.append(Added(id: id, folder: folder, name: name, agentType: agentType, initialPrompt: initialPrompt, additionalDirectories: additionalDirectories))
         return id
     }
 
@@ -66,6 +66,7 @@ final class QuestOrchestratorTests: XCTestCase {
 
         XCTAssertEqual(host.added.count, 1)
         XCTAssertEqual(host.added[0].folder, "/src/api")
+        XCTAssertEqual(host.added[0].additionalDirectories, ["/src/web"], "the lead can read every other quest repository")
         XCTAssertEqual(host.added[0].name, "Quest lead · CSV export")
         XCTAssertTrue(host.added[0].initialPrompt.contains("get-quest-context"))
         XCTAssertTrue(host.added[0].initialPrompt.contains("Stage: Requirements"))
