@@ -144,6 +144,20 @@ class AppSettings: ObservableObject {
         didSet { applyAppearance() }
     }
 
+    /// Auto and System flip relative to what is on screen now, landing on an explicit mode.
+    static func toggledAppearanceMode(from mode: String, currentlyDark: Bool) -> String {
+        switch AppearanceMode(rawValue: mode) {
+        case .light: return AppearanceMode.dark.rawValue
+        case .dark: return AppearanceMode.light.rawValue
+        default: return (currentlyDark ? AppearanceMode.light : AppearanceMode.dark).rawValue
+        }
+    }
+
+    func toggleAppearance() {
+        let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        appearanceMode = Self.toggledAppearanceMode(from: appearanceMode, currentlyDark: isDark)
+    }
+
     /// Apply the current appearance mode to the app
     func applyAppearance() {
         // Skip in Xcode Previews - NSApp is not available

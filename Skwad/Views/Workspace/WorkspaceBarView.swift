@@ -17,6 +17,7 @@ struct WorkspaceBarView: View {
     @State private var suppressDetachWarning = false
 
     var body: some View {
+        VStack(spacing: 0) {
         ScrollView {
             LazyVStack(spacing: 8) {
                 Spacer(minLength: 32)
@@ -139,6 +140,10 @@ struct WorkspaceBarView: View {
             }
             .padding(.horizontal, 10)
         }
+
+            ThemeToggleButton()
+                .padding(.bottom, 14)
+        }
         .frame(width: 56)
         .background(Theme.shellSidebar)
         .sheet(isPresented: $showingNewWorkspaceSheet) {
@@ -220,6 +225,26 @@ struct WorkspaceBarView: View {
 }
 
 // MARK: - Workspace Avatar View
+
+struct ThemeToggleButton: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { settings.toggleAppearance() }
+        } label: {
+            Image(systemName: colorScheme == .dark ? "sun.max" : "moon")
+                .font(.system(size: 15))
+                .foregroundColor(Theme.secondaryText)
+                .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .help(colorScheme == .dark ? "Switch to light" : "Switch to dark")
+    }
+}
 
 struct WorkspaceAvatarView: View {
     let workspace: Workspace
