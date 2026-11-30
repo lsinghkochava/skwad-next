@@ -54,7 +54,7 @@ final class SettingsViewHelpersTests: XCTestCase {
     // MARK: - Appearance Footer (via AppearanceMode.footerDescription)
 
     func testAutoModeFooter() {
-        XCTAssertTrue(AppearanceMode.auto.footerDescription.contains("terminal background"))
+        XCTAssertTrue(AppearanceMode.auto.footerDescription.contains("Ghostty config"))
     }
 
     func testSystemModeFooter() {

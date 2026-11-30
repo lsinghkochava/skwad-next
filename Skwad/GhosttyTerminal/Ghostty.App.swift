@@ -218,8 +218,12 @@ extension Ghostty {
             let tempDir = NSTemporaryDirectory()
             let overridesPath = (tempDir as NSString).appendingPathComponent("skwad-ghostty-overrides")
 
+            let userConfig = (try? String(contentsOfFile: userConfigPath, encoding: .utf8)) ?? ""
+            let themeLine = TerminalTheme.userConfigSetsColors(userConfig) ? "" : Self.writeSkwadThemes(in: tempDir)
+
             let overridesContent = """
             # Skwad overrides (loaded after user config)
+            \(themeLine)
             window-inherit-font-size = false
             window-padding-balance = true
             window-padding-x = 12
@@ -239,6 +243,20 @@ extension Ghostty {
                 Ghostty.logger.info("[skwad][ghostty] Loaded Skwad with user's Ghostty config")
             } catch {
                 Ghostty.logger.warning("Failed to write Skwad overrides: \(error)")
+            }
+        }
+
+        /// Ghostty switches between these per surface color scheme, so the terminal follows the app appearance.
+        private static func writeSkwadThemes(in directory: String) -> String {
+            let lightPath = (directory as NSString).appendingPathComponent("skwad-theme-light")
+            let darkPath = (directory as NSString).appendingPathComponent("skwad-theme-dark")
+            do {
+                try TerminalTheme.ghosttyThemeFile(TerminalTheme.light).write(toFile: lightPath, atomically: true, encoding: .utf8)
+                try TerminalTheme.ghosttyThemeFile(TerminalTheme.dark).write(toFile: darkPath, atomically: true, encoding: .utf8)
+                return "theme = light:\(lightPath),dark:\(darkPath)"
+            } catch {
+                Ghostty.logger.warning("Failed to write Skwad terminal themes: \(error)")
+                return ""
             }
         }
 

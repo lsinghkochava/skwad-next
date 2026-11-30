@@ -42,3 +42,46 @@ enum Theme {
     static let unfocusedOverlayOpacity: Double = 0.1
     static let unfocusedHeaderOpacity: Double = 0.7
 }
+
+/// Terminal palettes matched to the Korus surfaces, handed to Ghostty as `theme = light:…,dark:…`.
+enum TerminalTheme {
+    struct Palette {
+        let background: String
+        let foreground: String
+        let cursor: String
+        let selection: String
+        let ansi: [String]
+    }
+
+    static let light = Palette(
+        background: "#FFFFFF", foreground: "#0D0D0D", cursor: "#1B4FB2", selection: "#D6E2FA",
+        ansi: ["#24292F", "#CF222E", "#116329", "#9A6700", "#0969DA", "#8250DF", "#1B7C83", "#6E7781",
+               "#57606A", "#A40E26", "#1A7F37", "#7D4E00", "#218BFF", "#A475F9", "#3192AA", "#8C959F"]
+    )
+
+    static let dark = Palette(
+        background: "#15181D", foreground: "#F1F4F8", cursor: "#7DA6FF", selection: "#17356E",
+        ansi: ["#484F58", "#FF7B72", "#3FB950", "#D29922", "#58A6FF", "#BC8CFF", "#39C5CF", "#B1BAC4",
+               "#6E7681", "#FFA198", "#56D364", "#E3B341", "#79C0FF", "#D2A8FF", "#56D4DD", "#F0F6FC"]
+    )
+
+    static func ghosttyThemeFile(_ palette: Palette) -> String {
+        var lines = [
+            "background = \(palette.background)",
+            "foreground = \(palette.foreground)",
+            "cursor-color = \(palette.cursor)",
+            "selection-background = \(palette.selection)",
+            "selection-foreground = \(palette.foreground)",
+        ]
+        lines += palette.ansi.enumerated().map { "palette = \($0.offset)=\($0.element)" }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A user Ghostty config that picks its own colors wins over Skwad's palettes.
+    static func userConfigSetsColors(_ config: String) -> Bool {
+        config.components(separatedBy: .newlines).contains { line in
+            let key = line.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces) ?? ""
+            return ["theme", "background", "foreground", "palette"].contains(key)
+        }
+    }
+}
