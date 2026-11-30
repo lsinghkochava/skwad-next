@@ -112,4 +112,13 @@ final class MissionOrchestratorTests: XCTestCase {
         reloaded.delete(mission.id)
         XCTAssertEqual(MissionStore(directory: directory).loadAll(), [])
     }
+
+    func testNewMissionRepositoriesAreTheWorkspaceAgentFoldersWithoutDuplicatesCompanionsOrShells() {
+        let api = Agent(name: "api", folder: "/src/api")
+        let apiTwo = Agent(name: "api 2", folder: "/src/api")
+        let companion = Agent(name: "helper", folder: "/src/helper", createdBy: api.id, isCompanion: true)
+        let shell = Agent(name: "sh", folder: "/src/shell", agentType: "shell")
+        let web = Agent(name: "web", folder: "/src/web")
+        XCTAssertEqual(NewMissionSheet.repositories(from: [api, apiTwo, companion, shell, web]), ["/src/api", "/src/web"])
+    }
 }

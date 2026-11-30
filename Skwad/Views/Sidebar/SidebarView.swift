@@ -7,6 +7,7 @@ struct SidebarView: View {
     @Binding var forkPrefill: AgentPrefill?
     var isCompact: Bool = false
     @State private var showingNewAgentSheet = false
+    @State private var showingNewMissionSheet = false
     @State private var agentToEdit: Agent?
     @State private var showBroadcastSheet = false
     @State private var broadcastMessage = ""
@@ -50,6 +51,10 @@ struct SidebarView: View {
                 LazyVStack(spacing: 2) {
                     // Overview row
                     overviewRow
+
+                    if !isCompact {
+                        missionsSection
+                    }
 
                     ForEach(agentManager.currentWorkspaceAgents.filter { !$0.isCompanion }) { agent in
                         AgentContextMenu(
@@ -198,6 +203,9 @@ struct SidebarView: View {
         .frame(minWidth: 64)
         .ignoresSafeArea()
         .background(settings.sidebarBackgroundColor)
+        .sheet(isPresented: $showingNewMissionSheet) {
+            NewMissionSheet()
+        }
         .sheet(isPresented: $showingNewAgentSheet) {
             AgentSheet()
         }
@@ -228,6 +236,65 @@ struct SidebarView: View {
         .onReceive(NotificationCenter.default.publisher(for: .showNewAgentSheet)) { _ in
             showingNewAgentSheet = true
         }
+    }
+
+    // MARK: - Missions
+
+    private var missionsSection: some View {
+        let missions = agentManager.currentWorkspaceId.map { agentManager.missions.missions(inWorkspace: $0) } ?? []
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("Missions")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.secondaryText)
+                Spacer()
+                Button {
+                    showingNewMissionSheet = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.secondaryText)
+                }
+                .buttonStyle(.plain)
+                .help("New Mission")
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+
+            ForEach(missions) { mission in
+                let selected = agentManager.missions.activeMissionId == mission.id
+                HStack(spacing: 8) {
+                    Image(systemName: mission.isShipped ? "checkmark.seal" : "flag.checkered")
+                        .font(.system(size: 12))
+                        .foregroundColor(mission.isShipped ? Theme.success : Theme.primary)
+                        .frame(width: 18)
+                    Text(mission.title)
+                        .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                        .foregroundColor(Theme.primaryText)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(mission.stage.title)
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.secondaryText)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(selected ? Theme.selectionBackground : Color.clear)
+                .cornerRadius(Theme.radiusMedium)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    agentManager.showDashboard = false
+                    agentManager.missions.activeMissionId = mission.id
+                }
+                .contextMenu {
+                    Button("Open lead") { agentManager.missions.openLead(of: mission.id) }
+                    Divider()
+                    Button("Delete Mission", role: .destructive) { agentManager.missions.delete(mission.id) }
+                }
+            }
+        }
+        .padding(.bottom, 6)
     }
 
     // MARK: - Overview Row
@@ -269,6 +336,7 @@ struct SidebarView: View {
         .padding(.bottom, 4)
         .onTapGesture {
             withAnimation(.easeInOut(duration: 0.25)) {
+                agentManager.missions.activeMissionId = nil
                 agentManager.showDashboard.toggle()
             }
         }

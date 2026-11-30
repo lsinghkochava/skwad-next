@@ -41,7 +41,7 @@ struct ContentView: View {
   }
 
   private var isAnyDashboardVisible: Bool {
-    agentManager.showGlobalDashboard || agentManager.showDashboard
+    agentManager.showGlobalDashboard || agentManager.showDashboard || agentManager.missions.activeMission != nil
   }
 
   private var canShowGitPanel: Bool {
@@ -555,7 +555,9 @@ struct ContentView: View {
 
   @ViewBuilder
   private var dashboardOverlay: some View {
-    if agentManager.showGlobalDashboard {
+    if let mission = agentManager.missions.activeMission {
+      MissionWorkbenchView(mission: mission)
+    } else if agentManager.showGlobalDashboard {
       DashboardView(forkPrefill: $forkPrefill, workspaceId: nil)
     } else if agentManager.showDashboard {
       DashboardView(forkPrefill: $forkPrefill, workspaceId: agentManager.currentWorkspaceId)
