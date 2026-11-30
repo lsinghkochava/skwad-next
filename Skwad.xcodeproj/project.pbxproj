@@ -150,6 +150,7 @@
 		TS000004 /* ViewInspector in Frameworks */ = {isa = PBXBuildFile; productRef = TS200001 /* ViewInspector */; };
 		TS000005 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100004 /* AppSettingsTests.swift */; };
 		TS000006 /* WorkspaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100005 /* WorkspaceTests.swift */; };
+		MB000002 /* MissionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000002 /* MissionTests.swift */; };
 		TS000007 /* AgentManagerNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100006 /* AgentManagerNavigationTests.swift */; };
 		TS000008 /* MCPMessageStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100007 /* MCPMessageStoreTests.swift */; };
 		TS000009 /* MCPSessionManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100008 /* MCPSessionManagerTests.swift */; };
@@ -203,6 +204,7 @@
 		UT000008 /* FuzzyScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = UT100008 /* FuzzyScorer.swift */; };
 		VM000001 /* GitPanelViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = VM100001 /* GitPanelViewModel.swift */; };
 		WS000001 /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = WS100001 /* Workspace.swift */; };
+		MB000001 /* Mission.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000001 /* Mission.swift */; };
 		WS000002 /* WorkspaceBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = WS100002 /* WorkspaceBarView.swift */; };
 		WS000003 /* WorkspaceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = WS100003 /* WorkspaceSheet.swift */; };
 		WS000004 /* DetachedWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = WS100004 /* DetachedWorkspaceView.swift */; };
@@ -367,6 +369,7 @@
 		TS100003 /* CommitSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommitSheetTests.swift; sourceTree = "<group>"; };
 		TS100004 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
 		TS100005 /* WorkspaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTests.swift; sourceTree = "<group>"; };
+		MR000002 /* MissionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionTests.swift; sourceTree = "<group>"; };
 		TS100006 /* AgentManagerNavigationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentManagerNavigationTests.swift; sourceTree = "<group>"; };
 		TS100007 /* MCPMessageStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPMessageStoreTests.swift; sourceTree = "<group>"; };
 		TS100008 /* MCPSessionManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPSessionManagerTests.swift; sourceTree = "<group>"; };
@@ -422,6 +425,7 @@
 		UT100008 /* FuzzyScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuzzyScorer.swift; sourceTree = "<group>"; };
 		VM100001 /* GitPanelViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitPanelViewModel.swift; sourceTree = "<group>"; };
 		WS100001 /* Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
+		MR000001 /* Mission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mission.swift; sourceTree = "<group>"; };
 		WS100002 /* WorkspaceBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceBarView.swift; sourceTree = "<group>"; };
 		WS100003 /* WorkspaceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceSheet.swift; sourceTree = "<group>"; };
 		WS100004 /* DetachedWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetachedWorkspaceView.swift; sourceTree = "<group>"; };
@@ -593,6 +597,7 @@
 				B85319AD6169FDBF46AAE73E /* MenuItem.swift */,
 				E032A72A15B3456546418CF7 /* OpenWithProvider.swift */,
 				WS100001 /* Workspace.swift */,
+				MR000001 /* Mission.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -833,6 +838,7 @@
 			children = (
 				TS100004 /* AppSettingsTests.swift */,
 				TS100005 /* WorkspaceTests.swift */,
+				MR000002 /* MissionTests.swift */,
 				TS100006 /* AgentManagerNavigationTests.swift */,
 				TS100011 /* GitWorktreeManagerTests.swift */,
 				TS100021 /* AgentManagerTests.swift */,
@@ -1122,6 +1128,7 @@
 				8DBD63572F479B570049E5DC /* CodingSettingsView.swift in Sources */,
 				8DBD63582F479B570049E5DC /* GeneralSettingsView.swift in Sources */,
 				WS000001 /* Workspace.swift in Sources */,
+				MB000001 /* Mission.swift in Sources */,
 				WS000002 /* WorkspaceBarView.swift in Sources */,
 				WS000003 /* WorkspaceSheet.swift in Sources */,
 				WS000004 /* DetachedWorkspaceView.swift in Sources */,
@@ -1226,6 +1233,7 @@
 				TS000003 /* CommitSheetTests.swift in Sources */,
 				TS000005 /* AppSettingsTests.swift in Sources */,
 				TS000006 /* WorkspaceTests.swift in Sources */,
+				MB000002 /* MissionTests.swift in Sources */,
 				TS000007 /* AgentManagerNavigationTests.swift in Sources */,
 				TS000008 /* MCPMessageStoreTests.swift in Sources */,
 				TS000009 /* MCPSessionManagerTests.swift in Sources */,
