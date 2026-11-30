@@ -139,6 +139,25 @@ struct DashboardView: View {
                 }
             }
 
+            let workspaceQuests = agentManager.quests.quests(inWorkspace: workspace.id)
+            if !workspaceQuests.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(workspaceQuests) { quest in
+                            QuestCardView(quest: quest)
+                                .onTapGesture {
+                                    if agentManager.currentWorkspaceId != workspace.id {
+                                        agentManager.switchToWorkspace(workspace.id)
+                                    }
+                                    agentManager.showGlobalDashboard = false
+                                    agentManager.showDashboard = false
+                                    agentManager.quests.activeQuestId = quest.id
+                                }
+                        }
+                    }
+                }
+            }
+
             // Agent cards grid
             if workspaceAgents.isEmpty {
                 Text("No agents")

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		MB000011 /* NewQuestSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000011 /* NewQuestSheet.swift */; };
 		MB000010 /* QuestWorkbenchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000010 /* QuestWorkbenchView.swift */; };
+		MB000014 /* QuestCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000014 /* QuestCardView.swift */; };
 		01716FCA29A8F9522A2F8A9A /* GitFileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241FF0F3B6265925356C1479 /* GitFileWatcher.swift */; };
 		0327FDF2A2ECDCE0DF53BE02 /* DiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA63472ED8A96242C89019C1 /* DiffView.swift */; };
 		05DDBA7B3DCF7C65CF6A9FFF /* GitWorktreeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D95A7EFF9B22BB564BAFA4 /* GitWorktreeManager.swift */; };
@@ -247,6 +248,7 @@
 /* Begin PBXFileReference section */
 		MR000011 /* NewQuestSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewQuestSheet.swift; sourceTree = "<group>"; };
 		MR000010 /* QuestWorkbenchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestWorkbenchView.swift; sourceTree = "<group>"; };
+		MR000014 /* QuestCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestCardView.swift; sourceTree = "<group>"; };
 		137C060CFAE6151E52210D1A /* GitRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitRepository.swift; sourceTree = "<group>"; };
 		241FF0F3B6265925356C1479 /* GitFileWatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitFileWatcher.swift; sourceTree = "<group>"; };
 		52D95A7EFF9B22BB564BAFA4 /* GitWorktreeManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitWorktreeManager.swift; sourceTree = "<group>"; };
@@ -496,6 +498,7 @@
 			isa = PBXGroup;
 			children = (
 				MR000010 /* QuestWorkbenchView.swift */,
+				MR000014 /* QuestCardView.swift */,
 				MR000011 /* NewQuestSheet.swift */,
 			);
 			path = Quests;
@@ -1267,6 +1270,7 @@
 				8DDBB07D2F5E69A00000173C /* DashboardView.swift in Sources */,
 				MB000011 /* NewQuestSheet.swift in Sources */,
 				MB000010 /* QuestWorkbenchView.swift in Sources */,
+				MB000014 /* QuestCardView.swift in Sources */,
 				UP000001 /* UpdaterManager.swift in Sources */,
 				BN000004 /* BenchSectionView.swift in Sources */,
 			);
