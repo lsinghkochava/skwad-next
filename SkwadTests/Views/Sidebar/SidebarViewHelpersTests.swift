@@ -26,16 +26,16 @@ final class SidebarViewHelpersTests: XCTestCase {
 
     // MARK: - Agent Status Color
 
-    func testIdleStatusIsGreen() {
-        XCTAssertEqual(AgentState.idle.color, .green)
+    func testIdleStatusUsesSuccessColor() {
+        XCTAssertEqual(AgentState.idle.color, Theme.success)
     }
 
-    func testRunningStatusIsOrange() {
-        XCTAssertEqual(AgentState.running.color, .orange)
+    func testRunningStatusUsesWarningColor() {
+        XCTAssertEqual(AgentState.running.color, Theme.warning)
     }
 
-    func testErrorStatusIsRed() {
-        XCTAssertEqual(AgentState.error.color, .red)
+    func testErrorStatusUsesErrorColor() {
+        XCTAssertEqual(AgentState.error.color, Theme.error)
     }
 
     // MARK: - Agent Avatar

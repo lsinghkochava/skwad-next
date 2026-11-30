@@ -166,26 +166,32 @@ struct AgentFullHeader: View {
                     .foregroundColor(Theme.secondaryText)
                     .opacity(isUnfocusedInSplit ? Theme.unfocusedHeaderOpacity : 1.0)
             } else if !agent.isShell {
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    HStack(spacing: 6) {
                         Circle()
                             .fill(agent.state.color)
-                            .frame(width: 10, height: 10)
+                            .frame(width: 7, height: 7)
                         Text(agent.state.rawValue)
-                            .font(.body)
+                            .font(.system(size: 13))
                             .foregroundColor(Theme.secondaryText)
                             .lineLimit(1)
                     }
 
-                    if let stats = agent.gitStats {
-                        GitStatsView(stats: stats, font: .body, monospaced: true)
-                            .lineLimit(1)
-                    } else {
-                        Text("Getting stats...")
-                            .foregroundColor(Theme.secondaryText)
-                            .font(.body)
-                            .lineLimit(1)
+                    Group {
+                        if let stats = agent.gitStats {
+                            GitStatsView(stats: stats, font: .system(size: 12), monospaced: true)
+                        } else {
+                            Text("Getting stats…")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.secondaryText)
+                        }
                     }
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .frame(height: 26)
+                    .background(RoundedRectangle(cornerRadius: Theme.radiusMedium).fill(Theme.surfaceLowest))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusMedium).strokeBorder(Theme.border, lineWidth: 1))
+                    .help("Show changes")
                 }
                 .opacity(isUnfocusedInSplit ? Theme.unfocusedHeaderOpacity : 1.0)
                 .contentShape(Rectangle())
@@ -194,27 +200,30 @@ struct AgentFullHeader: View {
                 }
             }
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .frame(height: 50)
         .frame(maxWidth: .infinity)
-        .background(settings.sidebarBackgroundColor)
+        .background(Theme.shellMain)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.border).frame(height: 1)
+        }
     }
 
     @ViewBuilder
     private func leftVariant(showTitle: Bool, showFolder: Bool) -> some View {
-        HStack(spacing: 12) {
-            AvatarView(avatar: agent.avatar, size: 36, font: .largeTitle)
+        HStack(spacing: 8) {
+            AvatarView(avatar: agent.avatar, size: 20, font: .body)
                 .opacity(isUnfocusedInSplit ? Theme.unfocusedHeaderOpacity : 1.0)
 
             Text(agent.name)
-                .font(.title2)
-                .fontWeight(.semibold)
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(Theme.primaryText)
                 .lineLimit(1)
                 .opacity(isUnfocusedInSplit ? Theme.unfocusedHeaderOpacity : 1.0)
 
             if showFolder {
                 Text(shortenPath(agent.workingFolder))
-                    .font(.title3)
+                    .font(.system(size: 14))
                     .foregroundColor(Theme.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -222,11 +231,11 @@ struct AgentFullHeader: View {
             }
 
             if showTitle, !agent.headerTitle.isEmpty {
-                Text("●")
-                    .font(.caption)
+                Text("·")
+                    .font(.system(size: 14))
                     .foregroundColor(Theme.secondaryText)
                 Text(agent.headerTitle)
-                    .font(.title3)
+                    .font(.system(size: 14))
                     .foregroundColor(Theme.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -313,7 +322,10 @@ struct AgentCompactHeader: View {
         .padding(.trailing, 16)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .background(settings.sidebarBackgroundColor)
+        .background(Theme.shellMain)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.border).frame(height: 1)
+        }
     }
 }
 

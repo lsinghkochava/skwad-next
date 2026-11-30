@@ -4,9 +4,9 @@ struct HeaderTitleView: View {
     let title: String
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.callout)
-            .fontWeight(.semibold)
-            .foregroundColor(Theme.secondaryText)
+        Text(title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(Theme.primaryText)
+            .lineLimit(1)
     }
 }

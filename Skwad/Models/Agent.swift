@@ -10,10 +10,10 @@ enum AgentState: String, Codable {
 
     var color: Color {
         switch self {
-        case .idle: return .green
-        case .running: return .orange
-        case .input: return .red
-        case .error: return .red
+        case .idle: return Theme.success
+        case .running: return Theme.warning
+        case .input: return Theme.primary
+        case .error: return Theme.error
         }
     }
 }

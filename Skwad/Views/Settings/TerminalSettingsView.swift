@@ -79,7 +79,7 @@ struct TerminalSettingsView: View {
           Text("Background color")
           Spacer()
           RoundedRectangle(cornerRadius: 4)
-            .fill(settings.effectiveBackgroundColor)
+            .fill(settings.terminalSurfaceColor)
             .frame(width: 24, height: 24)
             .overlay(
               RoundedRectangle(cornerRadius: 4)
