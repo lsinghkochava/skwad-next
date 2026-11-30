@@ -338,9 +338,40 @@ struct ToolInputSchema: Codable {
     }
 }
 
-struct PropertySchema: Codable {
+/// JSON Schema for one tool argument. A class because arrays and objects nest schemas.
+final class PropertySchema: Codable {
     let type: String
-    let description: String
+    let description: String?
+    let items: PropertySchema?
+    let properties: [String: PropertySchema]?
+    let required: [String]?
+    let enumValues: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case type, description, items, properties, required
+        case enumValues = "enum"
+    }
+
+    init(type: String, description: String?, items: PropertySchema? = nil, properties: [String: PropertySchema]? = nil, required: [String]? = nil, enumValues: [String]? = nil) {
+        self.type = type
+        self.description = description
+        self.items = items
+        self.properties = properties
+        self.required = required
+        self.enumValues = enumValues
+    }
+
+    static func array(of items: PropertySchema, description: String) -> PropertySchema {
+        PropertySchema(type: "array", description: description, items: items)
+    }
+
+    static func object(_ properties: [String: PropertySchema], required: [String] = [], description: String? = nil) -> PropertySchema {
+        PropertySchema(type: "object", description: description, properties: properties, required: required)
+    }
+
+    static func oneOf(_ values: [String], description: String) -> PropertySchema {
+        PropertySchema(type: "string", description: description, enumValues: values)
+    }
 }
 
 // MARK: - MCP Tool Names

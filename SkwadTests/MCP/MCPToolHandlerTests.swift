@@ -11,6 +11,23 @@ final class MCPToolHandlerTests: XCTestCase {
         handler = MCPToolHandler(mcpService: coordinator)
     }
 
+    // MARK: - Schema
+
+    func testNestedSchemasEncodeItemsPropertiesAndEnumsWithoutNulls() throws {
+        let schema = PropertySchema.array(of: .object([
+            "priority": .oneOf(["p0", "p1"], description: "Severity"),
+            "title": PropertySchema(type: "string", description: "Short title"),
+        ], required: ["title"]), description: "Findings")
+
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(schema)) as? [String: Any])
+        XCTAssertEqual(json["type"] as? String, "array")
+        let items = try XCTUnwrap(json["items"] as? [String: Any])
+        XCTAssertEqual(items["required"] as? [String], ["title"])
+        XCTAssertNil(items["description"], "absent fields are omitted, not encoded as null")
+        let priority = try XCTUnwrap((items["properties"] as? [String: Any])?["priority"] as? [String: Any])
+        XCTAssertEqual(priority["enum"] as? [String], ["p0", "p1"])
+    }
+
     // MARK: - Tool Registration
 
     func testViewMermaidToolIsRegistered() async {
