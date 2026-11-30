@@ -28,11 +28,11 @@ struct AgentTypePicker: View {
                         AgentTypePickerContent(agent: agent, iconSize: iconSize)
                     } else {
                         Text("Select agent")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Theme.secondaryText)
                     }
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .font(.caption)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

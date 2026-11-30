@@ -141,7 +141,7 @@ struct ArtifactPanelView: View {
                 }
             } label: {
                 Image(systemName: isExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                     .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
@@ -153,7 +153,7 @@ struct ArtifactPanelView: View {
                 onCloseMermaid()
             } label: {
                 Image(systemName: "xmark")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .buttonStyle(.plain)
             .help("Close all")

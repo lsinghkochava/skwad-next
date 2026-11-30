@@ -49,7 +49,7 @@ struct TerminalSettingsView: View {
         Text("Terminal Engine")
       } footer: {
         Text("Changing terminal engine requires restarting Skwad.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
 
       if settings.terminalEngine == "ghostty" {
@@ -70,7 +70,7 @@ struct TerminalSettingsView: View {
         Text("Configuration")
         Spacer()
         Text(settings.ghosttyConfigPath)
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
           .font(.system(.body, design: .monospaced))
       }
 
@@ -91,7 +91,7 @@ struct TerminalSettingsView: View {
       Text("Ghostty")
     } footer: {
       Text("Font, colors, and theme are loaded from your Ghostty configuration file.")
-        .foregroundColor(.secondary)
+        .foregroundColor(Theme.secondaryText)
     }
   }
 

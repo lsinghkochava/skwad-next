@@ -347,10 +347,10 @@ struct DropIndicatorLine: View {
     var body: some View {
         HStack(spacing: 0) {
             Circle()
-                .fill(Color.accentColor)
+                .fill(Theme.primary)
                 .frame(width: 6, height: 6)
             Rectangle()
-                .fill(Color.accentColor)
+                .fill(Theme.primary)
                 .frame(height: 2)
         }
         .padding(.horizontal, 4)

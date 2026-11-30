@@ -48,7 +48,7 @@ struct VoiceSettingsView: View {
     Form {
       Section {
         Text("Voice input allows you to speak commands to your agents using push-to-talk. Hold the configured key to record, release to stop.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
       } header: {
         Text("About")
@@ -67,7 +67,7 @@ struct VoiceSettingsView: View {
         Text("Engine")
       } footer: {
         Text("Uses on-device speech recognition. No data is sent to the cloud.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
 
       Section {
@@ -92,7 +92,7 @@ struct VoiceSettingsView: View {
         Text(settings.voiceAutoInsert
              ? "Transcribed text will be automatically inserted into the terminal."
              : "Transcribed text will be shown in a popup for review before insertion.")
-        .foregroundColor(.secondary)
+        .foregroundColor(Theme.secondaryText)
       }
     }
     .formStyle(.grouped)

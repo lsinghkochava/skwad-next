@@ -349,7 +349,7 @@ struct ContentView: View {
              ? "Start by creating your first workspace"
              : "Add an agent to your workspace")
           .font(.title)
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
 
       SplitButton("New Agent") {
@@ -371,7 +371,7 @@ struct ContentView: View {
       VStack(spacing: 12) {
         Text("Install Skwad MCP Server to enable agent‑to‑agent communication")
           .font(.title2)
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
 
         MCPCommandView(
           serverURL: settings.mcpServerURL,
@@ -681,12 +681,12 @@ struct ContentView: View {
             if let error = voiceManager.error {
               Text(error)
                 .font(.body)
-                .foregroundColor(.red)
+                .foregroundColor(Theme.error)
                 .lineLimit(2)
             } else {
               Text("Release key to stop • Escape to cancel")
                 .font(.body)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
             }
           }
 
@@ -697,7 +697,7 @@ struct ContentView: View {
           } label: {
             Image(systemName: "xmark.circle.fill")
               .font(.title)
-              .foregroundColor(.secondary)
+              .foregroundColor(Theme.secondaryText)
           }
           .buttonStyle(.plain)
           .keyboardShortcut(.escape, modifiers: [])
@@ -714,7 +714,7 @@ struct ContentView: View {
           VStack(alignment: .leading, spacing: 10) {
             Text("Transcription:")
               .font(.body)
-              .foregroundColor(.secondary)
+              .foregroundColor(Theme.secondaryText)
 
             Text(voiceManager.transcribedText)
               .font(.title3)
@@ -913,7 +913,7 @@ struct ContentView: View {
         .font(.system(size: 14, weight: .medium))
         .foregroundColor(.white)
         .frame(width: 36, height: 36)
-        .background(Color.accentColor)
+        .background(Theme.primary)
         .clipShape(Circle())
         .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
     }
@@ -959,12 +959,12 @@ private struct SplitPanePreview: View {
             })
             // Placeholder terminal body
             Rectangle()
-              .fill(pane == 0 ? Color.blue.opacity(0.08) : Color.green.opacity(0.08))
+              .fill(pane == 0 ? Theme.primary.opacity(0.08) : Theme.success.opacity(0.08))
               .frame(maxWidth: .infinity, maxHeight: .infinity)
               .overlay(
                 Text("Pane \(pane + 1) — \(agent.name)")
                   .font(.title3)
-                  .foregroundColor(.secondary)
+                  .foregroundColor(Theme.secondaryText)
               )
           }
           .frame(width: rect.width, height: rect.height)

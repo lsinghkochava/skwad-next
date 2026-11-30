@@ -42,7 +42,7 @@ struct WorkspaceSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Name")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
 
                 TextField("Workspace name", text: $name)
                     .textFieldStyle(.roundedBorder)
@@ -52,7 +52,7 @@ struct WorkspaceSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Color")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 36))], spacing: 8) {
                     ForEach(WorkspaceColor.allCases, id: \.self) { color in

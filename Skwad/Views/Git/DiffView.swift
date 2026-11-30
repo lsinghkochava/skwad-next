@@ -27,13 +27,13 @@ struct DiffView: View {
             Image(systemName: "doc.fill")
             Text("Binary file")
         }
-        .foregroundColor(.secondary)
+        .foregroundColor(Theme.secondaryText)
         .padding()
     }
 
     private var emptyDiffView: some View {
         Text("No changes")
-            .foregroundColor(.secondary)
+            .foregroundColor(Theme.secondaryText)
             .padding()
     }
 }
@@ -58,11 +58,11 @@ struct DiffLineView: View {
     private var backgroundColor: Color {
         switch line.kind {
         case .addition:
-            return Color.green.opacity(0.2)
+            return Theme.success.opacity(0.12)
         case .deletion:
-            return Color.red.opacity(0.2)
+            return Theme.error.opacity(0.12)
         case .hunkHeader:
-            return Color.blue.opacity(0.15)
+            return Theme.primaryContainer
         case .context, .header:
             return .clear
         }
@@ -71,11 +71,11 @@ struct DiffLineView: View {
     private var textColor: Color {
         switch line.kind {
         case .addition:
-            return Color.green
+            return Theme.success
         case .deletion:
-            return Color.red
+            return Theme.error
         case .hunkHeader:
-            return Color.blue
+            return Theme.primary
         case .context, .header:
             return Color.primary.opacity(0.8)
         }

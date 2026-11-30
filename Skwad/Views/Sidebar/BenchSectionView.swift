@@ -36,7 +36,7 @@ struct BenchDropdownView: View {
             HStack {
                 Text("BENCH")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -45,7 +45,7 @@ struct BenchDropdownView: View {
             if settings.benchAgents.isEmpty {
                 Text("Right-click an agent → Save to Bench")
                     .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             } else {
@@ -62,7 +62,7 @@ struct BenchDropdownView: View {
 
                                     Text(URL(fileURLWithPath: benchAgent.folder).lastPathComponent)
                                         .font(.system(size: 11))
-                                        .foregroundColor(.secondary)
+                                        .foregroundColor(Theme.secondaryText)
                                         .lineLimit(1)
                                 }
 
@@ -74,7 +74,7 @@ struct BenchDropdownView: View {
                                     } label: {
                                         Image(systemName: "trash")
                                             .font(.system(size: 11))
-                                            .foregroundColor(.secondary)
+                                            .foregroundColor(Theme.secondaryText)
                                     }
                                     .buttonStyle(.plain)
                                     .help("Remove from bench")
@@ -82,7 +82,7 @@ struct BenchDropdownView: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(hoveredAgentId == benchAgent.id ? Color.accentColor.opacity(0.15) : Color.clear)
+                            .background(hoveredAgentId == benchAgent.id ? Theme.primary.opacity(0.15) : Color.clear)
                             .cornerRadius(4)
                             .contentShape(Rectangle())
                             .onHover { isHovered in

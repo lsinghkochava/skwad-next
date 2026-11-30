@@ -30,7 +30,7 @@ struct CommitSheet: View {
                     .fontWeight(.semibold)
                 Text("Enter a commit message for your staged changes")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.top, 20)
             .padding(.bottom, 12)
@@ -39,7 +39,7 @@ struct CommitSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Commit message")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
 
                 TextEditor(text: $commitMessage)
                     .font(.system(.body, design: .monospaced))
@@ -54,7 +54,7 @@ struct CommitSheet: View {
 
                 Text("Tip: First line is the subject, leave a blank line before the body")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -63,10 +63,10 @@ struct CommitSheet: View {
             if let error = errorMessage {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
+                        .foregroundColor(Theme.warning)
                     Text(error)
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)

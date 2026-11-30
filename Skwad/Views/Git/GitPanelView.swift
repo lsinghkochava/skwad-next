@@ -117,7 +117,7 @@ struct GitPanelView: View {
                     .foregroundColor(.primary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Color.green.opacity(0.8))
+                    .background(Theme.success)
                     .cornerRadius(4)
                 }
                 .buttonStyle(.plain)
@@ -128,7 +128,7 @@ struct GitPanelView: View {
                 viewModel?.refresh()
             } label: {
                 Image(systemName: "arrow.triangle.2.circlepath")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .buttonStyle(.plain)
             .help("Refresh")
@@ -137,7 +137,7 @@ struct GitPanelView: View {
                 onClose()
             } label: {
                 Image(systemName: "xmark")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
             }
             .buttonStyle(.plain)
             .help("Close")
@@ -153,7 +153,7 @@ struct GitPanelView: View {
         VStack {
             ProgressView()
             Text("Loading...")
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -162,9 +162,9 @@ struct GitPanelView: View {
         VStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle)
-                .foregroundColor(.orange)
+                .foregroundColor(Theme.warning)
             Text(message)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -173,9 +173,9 @@ struct GitPanelView: View {
         VStack(spacing: 8) {
             Image(systemName: "checkmark.circle")
                 .font(.largeTitle)
-                .foregroundColor(.green)
+                .foregroundColor(Theme.success)
             Text("Working tree clean")
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -236,7 +236,7 @@ struct GitPanelView: View {
     private func branchInfoView(branch: String, status: RepositoryStatus) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.triangle.branch")
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
 
             Text(branch)
                 .fontWeight(.medium)
@@ -245,13 +245,13 @@ struct GitPanelView: View {
             if status.ahead > 0 {
                 Text("↑\(status.ahead)")
                     .font(.caption)
-                    .foregroundColor(.green)
+                    .foregroundColor(Theme.success)
             }
 
             if status.behind > 0 {
                 Text("↓\(status.behind)")
                     .font(.caption)
-                    .foregroundColor(.orange)
+                    .foregroundColor(Theme.warning)
             }
 
             Spacer()
@@ -273,7 +273,7 @@ struct GitPanelView: View {
                 Text(title)
                     .font(.caption)
                     .fontWeight(.semibold)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
 
                 Text("(\(files.count))")
                     .font(.caption)
@@ -287,14 +287,14 @@ struct GitPanelView: View {
                     }
                     .font(.caption)
                     .buttonStyle(.plain)
-                    .foregroundColor(.blue)
+                    .foregroundColor(Theme.primary)
                 } else if title == "Changes" {
                     Button("Stage All") {
                         viewModel.stageAll()
                     }
                     .font(.caption)
                     .buttonStyle(.plain)
-                    .foregroundColor(.blue)
+                    .foregroundColor(Theme.primary)
                 }
             }
             .padding(.horizontal, 12)
@@ -338,12 +338,12 @@ struct GitPanelView: View {
 
                         if diff.additions > 0 {
                             Text("+\(diff.additions)")
-                                .foregroundColor(.green)
+                                .foregroundColor(Theme.success)
                                 .font(.caption.monospaced())
                         }
                         if diff.deletions > 0 {
                             Text("-\(diff.deletions)")
-                                .foregroundColor(.red)
+                                .foregroundColor(Theme.error)
                                 .font(.caption.monospaced())
                         }
                     }
@@ -359,7 +359,7 @@ struct GitPanelView: View {
                         .font(.largeTitle)
                         .foregroundStyle(.tertiary)
                     Text("Select a file to view diff")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -396,7 +396,7 @@ struct FileRowView: View {
                 if !file.directory.isEmpty {
                     Text(file.directory)
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .lineLimit(1)
                 }
             }
@@ -410,7 +410,7 @@ struct FileRowView: View {
                             onStage()
                         } label: {
                             Image(systemName: "plus.circle")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Theme.secondaryText)
                         }
                         .buttonStyle(.plain)
                         .help("Stage")
@@ -421,7 +421,7 @@ struct FileRowView: View {
                             onUnstage()
                         } label: {
                             Image(systemName: "minus.circle")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Theme.secondaryText)
                         }
                         .buttonStyle(.plain)
                         .help("Unstage")
@@ -432,7 +432,7 @@ struct FileRowView: View {
                             onDiscard()
                         } label: {
                             Image(systemName: "arrow.uturn.backward.circle")
-                                .foregroundColor(.orange)
+                                .foregroundColor(Theme.warning)
                         }
                         .buttonStyle(.plain)
                         .help("Discard changes")
@@ -442,7 +442,7 @@ struct FileRowView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(isSelected ? Color.accentColor.opacity(0.3) : (isHovering ? Color.primary.opacity(0.1) : Color.clear))
+        .background(isSelected ? Theme.primary.opacity(0.3) : (isHovering ? Color.primary.opacity(0.1) : Color.clear))
         .contentShape(Rectangle())
         .onTapGesture {
             onSelect()

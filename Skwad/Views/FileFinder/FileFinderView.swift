@@ -24,7 +24,7 @@ struct FileFinderView: View {
                 // Search field
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .font(.system(size: 18))
 
                     FocusableTextField(
@@ -121,10 +121,10 @@ struct FileFinderView: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 28))
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
             Text(text)
                 .font(.system(size: 14))
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
@@ -217,7 +217,7 @@ struct FileResultRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: fileIcon(for: result.relativePath))
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
                 .font(.system(size: 14))
                 .frame(width: 22)
 
@@ -242,7 +242,7 @@ struct FileResultRow: View {
         for (i, char) in chars.enumerated() {
             var attrChar = AttributedString(String(char))
             if matchSet.contains(i) {
-                attrChar.foregroundColor = .accentColor
+                attrChar.foregroundColor = Theme.primary
                 attrChar.font = .system(size: 13, weight: .bold, design: .monospaced)
             } else {
                 attrChar.foregroundColor = Theme.primaryText
@@ -295,7 +295,7 @@ private struct FileFinderPreview: View {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                         .font(.system(size: 18))
 
                     Text(query.isEmpty ? "Search files..." : query)
@@ -341,10 +341,10 @@ private struct FileFinderPreview: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 28))
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
             Text(text)
                 .font(.system(size: 14))
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)

@@ -270,14 +270,14 @@ struct DetachConfirmationSheet: View {
         VStack(spacing: 16) {
             Image(systemName: "macwindow.on.rectangle")
                 .font(.system(size: 32))
-                .foregroundColor(.accentColor)
+                .foregroundColor(Theme.primary)
 
             Text("Detach Workspace?")
                 .font(.headline)
 
             Text("All agents in \"\(workspaceName)\" will be restarted.")
                 .font(.body)
-                .foregroundColor(.secondary)
+                .foregroundColor(Theme.secondaryText)
                 .multilineTextAlignment(.center)
 
             Toggle("Don't ask again", isOn: $suppressWarning)

@@ -85,7 +85,7 @@ struct CodingSettingsView: View {
                 settings.sourceBaseFolder = ""
               } label: {
                 Image(systemName: "xmark.circle.fill")
-                  .foregroundColor(.secondary)
+                  .foregroundColor(Theme.secondaryText)
               }
               .buttonStyle(.plain)
             }
@@ -99,7 +99,7 @@ struct CodingSettingsView: View {
         Text("Source Folder")
       } footer: {
         Text("Base folder containing your git repositories (e.g. ~/src). Enables quick repo and worktree selection when creating agents.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
 
       Section {
@@ -125,10 +125,10 @@ struct CodingSettingsView: View {
         if !fullCommand.isEmpty {
           Text("Full command: \(fullCommand)")
             .font(.system(.body, design: .monospaced))
-            .foregroundColor(.secondary)
+            .foregroundColor(Theme.secondaryText)
         } else if isCustomAgent {
           Text("Enter a command for this custom agent")
-            .foregroundColor(.secondary)
+            .foregroundColor(Theme.secondaryText)
         }
       }
 
@@ -138,7 +138,7 @@ struct CodingSettingsView: View {
         Text("Open With (⌘⇧O)")
       } footer: {
         Text("The app to open when pressing ⌘⇧O on the active agent.")
-          .foregroundColor(.secondary)
+          .foregroundColor(Theme.secondaryText)
       }
     }
     .formStyle(.grouped)

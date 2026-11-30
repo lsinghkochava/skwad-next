@@ -73,7 +73,7 @@ struct MCPCommandView: View {
                         }
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Theme.secondaryText)
                     }
                 }
             }

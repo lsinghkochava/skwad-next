@@ -36,7 +36,7 @@ struct QuickPromptField: View {
                 } label: {
                     Image(systemName: "paperplane.fill")
                         .font(.callout)
-                        .foregroundColor(.accentColor)
+                        .foregroundColor(Theme.primary)
                 }
                 .buttonStyle(.plain)
                 .help("Send (⏎) · Send & Go (⌘⏎)")

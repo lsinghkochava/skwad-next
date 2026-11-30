@@ -15,7 +15,7 @@ struct PersonasSettingsView: View {
         Form {
             Section {
                 Text("Personas shape agent behavior by appending custom instructions to the system prompt. They work with agents that support system prompts (Claude, Codex).")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
                 Text("About")
@@ -24,7 +24,7 @@ struct PersonasSettingsView: View {
             Section {
                 if settings.personas.isEmpty {
                     Text("No personas defined")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.secondaryText)
                 } else {
                     ForEach(settings.personas) { persona in
                         HStack {
@@ -32,7 +32,7 @@ struct PersonasSettingsView: View {
                                 Text(persona.name)
                                 Text(persona.instructions)
                                     .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(Theme.secondaryText)
                                     .lineLimit(2)
                             }
                             Spacer()
