@@ -19,6 +19,7 @@ struct SkwadApp: App {
     @State private var agentToClose: Agent?
     @State private var showNewAgentSheet = false
     @State private var showNewWorkspaceSheet = false
+    @State private var showNewQuestSheet = false
     @State private var toggleGitPanel = false
     @State private var toggleSidebar = false
     @State private var toggleFileFinder = false
@@ -112,6 +113,10 @@ struct SkwadApp: App {
                     WorkspaceSheet()
                         .environment(agentManager)
                 }
+                .sheet(isPresented: $showNewQuestSheet) {
+                    NewQuestSheet()
+                        .environment(agentManager)
+                }
                 .sheet(item: $forkPrefill) { prefill in
                     AgentSheet(prefill: prefill)
                         .environment(agentManager)
@@ -196,6 +201,11 @@ struct SkwadApp: App {
                     showNewAgentSheet = true
                 }
                 .keyboardShortcut("t", modifiers: .command)
+
+                Button("New Quest...") {
+                    showNewQuestSheet = true
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
 
                 Button("New Shell Companion") {
                     createCompanionShell()
