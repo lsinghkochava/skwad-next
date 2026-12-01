@@ -40,9 +40,12 @@ struct DashboardView: View {
     /// Max agent count (+1 for add card) across displayed workspaces, so all sections share the same grid width.
     private var maxItemCount: Int {
         let counts = workspaces.map { workspace in
-            workspace.agentIds.filter { id in
-                agentManager.agents.contains { $0.id == id && !$0.isCompanion }
-            }.count
+            max(
+                workspace.agentIds.filter { id in
+                    agentManager.agents.contains { $0.id == id && !$0.isCompanion }
+                }.count,
+                agentManager.quests.quests(inWorkspace: workspace.id).count
+            )
         }
         return (counts.max() ?? 0) + 1
     }
@@ -141,8 +144,7 @@ struct DashboardView: View {
 
             let workspaceQuests = agentManager.quests.quests(inWorkspace: workspace.id)
             if !workspaceQuests.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                LazyVGrid(columns: DashboardMetrics.gridColumns, alignment: .leading, spacing: DashboardMetrics.gridSpacing) {
                         ForEach(workspaceQuests) { quest in
                             QuestCardView(quest: quest)
                                 .onTapGesture {
@@ -154,7 +156,6 @@ struct DashboardView: View {
                                     agentManager.quests.activeQuestId = quest.id
                                 }
                         }
-                    }
                 }
             }
 
