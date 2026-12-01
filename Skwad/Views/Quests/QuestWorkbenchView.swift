@@ -27,6 +27,14 @@ struct QuestWorkbenchView: View {
         .onChange(of: quest.stage) { _, _ in viewedStage = nil }
     }
 
+    private var questAgents: [Agent] {
+        var ids: [UUID] = quest.leadAgentId.map { [$0] } ?? []
+        for id in quest.runs.map(\.agentId) + quest.findings.compactMap(\.assignedAgentId) where !ids.contains(id) {
+            ids.append(id)
+        }
+        return ids.compactMap { id in agentManager.agents.first { $0.id == id } }
+    }
+
     private var header: some View {
         HStack(spacing: 10) {
             Image(systemName: "flag.checkered")
@@ -36,8 +44,22 @@ struct QuestWorkbenchView: View {
                 .foregroundColor(Theme.primaryText)
                 .lineLimit(1)
             Spacer()
-            Button("Open lead") { orchestrator.openLead(of: quest.id) }
-                .buttonStyle(.bordered)
+            ForEach(questAgents) { agent in
+                Button { orchestrator.openAgent(agent.id) } label: {
+                    HStack(spacing: 5) {
+                        AvatarView(avatar: agent.avatar, size: 16, font: .caption)
+                        Text(agent.id == quest.leadAgentId ? "\(agent.name) · lead" : agent.name)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Theme.primaryText)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Theme.primaryContainer.opacity(0.6)))
+                }
+                .buttonStyle(.plain)
+                .help("Open \(agent.name)")
+            }
             Button {
                 orchestrator.activeQuestId = nil
             } label: {
