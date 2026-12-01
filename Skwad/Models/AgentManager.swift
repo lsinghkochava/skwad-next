@@ -354,7 +354,7 @@ final class AgentManager {
     }
 
     /// Create default "Skwad" workspace when first agent is added and no workspaces exist
-    private func ensureWorkspaceExists() -> UUID {
+    func ensureWorkspaceExists() -> UUID {
         if let currentId = currentWorkspaceId {
             return currentId
         }
@@ -1112,6 +1112,8 @@ final class AgentManager {
 
     func selectAgent(_ agentId: UUID, skipCompanionLayout: Bool = false) {
         quests.activeQuestId = nil
+        if showDashboard { showDashboard = false }
+        if showGlobalDashboard { showGlobalDashboard = false }
         // Rule 1: Agent has companions and pane 0 is focused → companion layout
         if !skipCompanionLayout && !companions(of: agentId).isEmpty && focusedPaneIndex == 0 {
             applyCompanionLayout(for: agentId)

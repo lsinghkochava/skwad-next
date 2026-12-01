@@ -201,13 +201,11 @@ struct ContentView: View {
   private var mainContent: some View {
     HStack(spacing: 0) {
       workspaceBar
+      sidebar
       ZStack {
-        HStack(spacing: 0) {
-          sidebar
-          terminalArea
-        }
         // The dashboard floats on the glass, so what it covers must not show through.
-        .opacity(isAnyDashboardVisible ? 0 : 1)
+        terminalArea
+          .opacity(isAnyDashboardVisible ? 0 : 1)
         if isAnyDashboardVisible {
           dashboardOverlay
             .transition(.opacity)
@@ -334,55 +332,7 @@ struct ContentView: View {
   }
 
   private var emptyStateView: some View {
-    VStack(spacing: 16) {
-      Image(nsImage: NSApplication.shared.applicationIconImage)
-        .resizable()
-        .frame(width: 128, height: 128)
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
-
-      VStack(spacing: 0) {
-        Text("Welcome to Skwad!")
-          .font(.system(size: 28, weight: .semibold))
-          .foregroundColor(Theme.primaryText)
-
-        Text(agentManager.attachedWorkspaces.isEmpty
-             ? "Start by creating your first workspace"
-             : "Add an agent to your workspace")
-          .font(.title)
-          .foregroundColor(Theme.secondaryText)
-      }
-
-      SplitButton("New Agent") {
-        showNewAgentSheet = true
-      } popover: {
-        BenchDropdownView(
-          onNewAgent: {
-            showNewAgentSheet = true
-          },
-          onDeploy: { benchAgent in
-            agentManager.deployBenchAgent(benchAgent)
-          }
-        )
-        .environment(agentManager)
-      }
-      .frame(width: 240)
-      .padding(.vertical, 32)
-
-      VStack(spacing: 12) {
-        Text("Install Skwad MCP Server to enable agent‑to‑agent communication")
-          .font(.title2)
-          .foregroundColor(Theme.secondaryText)
-
-        MCPCommandView(
-          serverURL: settings.mcpServerURL,
-          fontSize: .title3,
-          backgroundColor: Color.black.opacity(0.08),
-          iconSize: 20
-        )
-        .frame(maxWidth: 820)
-      }
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    IntroView(showNewAgentSheet: $showNewAgentSheet)
   }
 
   private var layoutToggleOverlay: some View {

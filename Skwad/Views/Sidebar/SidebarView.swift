@@ -53,6 +53,7 @@ struct SidebarView: View {
 
                     if !isCompact {
                         questsSection
+                        sectionHeader("Agents")
                     }
 
                     ForEach(agentManager.currentWorkspaceAgents.filter { !$0.isCompanion }) { agent in
@@ -205,18 +206,20 @@ struct SidebarView: View {
 
     // MARK: - Quests
 
-    private var questsSection: some View {
-        let quests = agentManager.currentWorkspaceId.map { agentManager.quests.quests(inWorkspace: $0) } ?? []
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text("Quests")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.secondaryText)
-                Spacer()
-            }
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .padding(.top, 8)
             .padding(.bottom, 2)
+    }
+
+    private var questsSection: some View {
+        let quests = agentManager.currentWorkspaceId.map { agentManager.quests.quests(inWorkspace: $0) } ?? []
+        return VStack(alignment: .leading, spacing: 2) {
+            sectionHeader("Quests")
 
             ForEach(quests) { quest in
                 let selected = agentManager.quests.activeQuestId == quest.id

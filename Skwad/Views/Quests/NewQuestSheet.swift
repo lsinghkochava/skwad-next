@@ -81,7 +81,7 @@ struct NewQuestSheet: View {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Start Quest") {
-                    guard let workspaceId = agentManager.currentWorkspaceId else { return }
+                    let workspaceId = agentManager.ensureWorkspaceExists()
                     agentManager.quests.createQuest(description: title, workspaceId: workspaceId, repositoryPaths: orderedSelection, agentType: agentType)
                     dismiss()
                 }

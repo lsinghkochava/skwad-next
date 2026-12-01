@@ -80,6 +80,7 @@
 		8DDBB0792F5E38EB0000173C /* DashboardSortPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DDBB0782F5E38EB0000173C /* DashboardSortPicker.swift */; };
 		8DDBB07B2F5E62A20000173C /* AddAgentCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DDBB07A2F5E62A20000173C /* AddAgentCardView.swift */; };
 		8DDBB07D2F5E69A00000173C /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DDBB07C2F5E69A00000173C /* DashboardView.swift */; };
+		MB000015 /* IntroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR000015 /* IntroView.swift */; };
 		8DEF1A6B2F3DB4DB00247C2C /* plugin in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8DEF1A682F3DB49500247C2C /* plugin */; };
 		914A53BB8DBD66EC96B19BDA /* GitPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBECFB308DA186BC15E6AE50 /* GitPanelView.swift */; };
 		A0622F92A9748B402B7D8403 /* MenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B85319AD6169FDBF46AAE73E /* MenuItem.swift */; };
@@ -306,6 +307,7 @@
 		8DDBB0782F5E38EB0000173C /* DashboardSortPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardSortPicker.swift; sourceTree = "<group>"; };
 		8DDBB07A2F5E62A20000173C /* AddAgentCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAgentCardView.swift; sourceTree = "<group>"; };
 		8DDBB07C2F5E69A00000173C /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		MR000015 /* IntroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroView.swift; sourceTree = "<group>"; };
 		8DEF1A682F3DB49500247C2C /* plugin */ = {isa = PBXFileReference; lastKnownFileType = folder; path = plugin; sourceTree = "<group>"; };
 		A486F6A72822BE9094B02DA7 /* CommitSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommitSheet.swift; sourceTree = "<group>"; };
 		AA100001 /* TranscriptAccumulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptAccumulator.swift; sourceTree = "<group>"; };
@@ -583,6 +585,7 @@
 				60E80227F1254E4F8EE3870B /* DashboardAgentGrid.swift */,
 				8DDBB0782F5E38EB0000173C /* DashboardSortPicker.swift */,
 				8DDBB07C2F5E69A00000173C /* DashboardView.swift */,
+				MR000015 /* IntroView.swift */,
 				D7E037AD7B4E4328B3903C83 /* GitStatsView.swift */,
 				8DCB8BD92F5DE27800A090B9 /* QuickPromptField.swift */,
 				8DCB8BDA2F5DE27800A090B9 /* StatusSummaryView.swift */,
@@ -1268,6 +1271,7 @@
 				8DDBB0792F5E38EB0000173C /* DashboardSortPicker.swift in Sources */,
 				48E4A7F10E3C047EF657C139 /* OpenWithAppPicker.swift in Sources */,
 				8DDBB07D2F5E69A00000173C /* DashboardView.swift in Sources */,
+				MB000015 /* IntroView.swift in Sources */,
 				MB000011 /* NewQuestSheet.swift in Sources */,
 				MB000010 /* QuestWorkbenchView.swift in Sources */,
 				MB000014 /* QuestCardView.swift in Sources */,
