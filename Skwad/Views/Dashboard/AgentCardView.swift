@@ -2,6 +2,7 @@ import SwiftUI
 
 enum DashboardMetrics {
     static let cardWidth: CGFloat = 300
+    static let cardHeight: CGFloat = 190
     static let gridColumns = [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth), spacing: 16, alignment: .leading)]
     static let gridSpacing: CGFloat = 16
 
@@ -49,7 +50,8 @@ struct AgentCardView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
 
-            // Quick prompt
+            Spacer(minLength: 0)
+
             QuickPromptField(
                 agent: agent,
                 onSend: onSend,
@@ -58,7 +60,7 @@ struct AgentCardView: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
         }
-        .frame(minHeight: 160)
+        .frame(height: DashboardMetrics.cardHeight, alignment: .top)
         .background(cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
         .overlay(
