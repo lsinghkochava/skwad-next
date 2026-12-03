@@ -125,7 +125,7 @@ struct QuestWorkbenchView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(quest.tickets.enumerated()), id: \.element.id) { index, ticket in
-                            TicketCard(number: index + 1, ticket: ticket, numbers: ticketNumbers)
+                            TicketCard(number: index + 1, ticket: ticket, numbers: ticketNumbers, questId: quest.id, editable: shownStage == quest.stage)
                         }
                     }
                     .padding(16)
@@ -300,8 +300,8 @@ struct QuestWorkbenchView: View {
                 TextField("Request changes…", text: $feedback)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(sendFeedback)
-                Button("Request changes", action: sendFeedback)
-                    .disabled(feedback.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button(ticketNoteCount > 0 ? "Request changes (\(ticketNoteCount) comments)" : "Request changes", action: sendFeedback)
+                    .disabled(feedback.trimmingCharacters(in: .whitespaces).isEmpty && ticketNoteCount == 0)
                 Button("Approve and continue") {
                     do {
                         try orchestrator.approve(quest.id)
@@ -330,6 +330,10 @@ struct QuestWorkbenchView: View {
         }
     }
 
+    private var ticketNoteCount: Int {
+        quest.stage == .tickets ? quest.tickets.filter { $0.note != nil }.count : 0
+    }
+
     private func sendFeedback() {
         orchestrator.requestChanges(quest.id, feedback: feedback)
         feedback = ""
@@ -337,9 +341,12 @@ struct QuestWorkbenchView: View {
 }
 
 struct TicketCard: View {
+    @Environment(AgentManager.self) private var agentManager
     let number: Int
     let ticket: QuestTicket
     let numbers: [String: Int]
+    let questId: UUID
+    let editable: Bool
     @State private var expanded = false
 
     var body: some View {
@@ -377,6 +384,9 @@ struct TicketCard: View {
                     .buttonStyle(.plain)
                     .font(.system(size: 12))
                     .foregroundColor(Theme.primary)
+            }
+            NoteField(note: ticket.note, editable: editable && !ticket.done) {
+                agentManager.quests.setTicketNote(questId, ticketId: ticket.id, note: $0)
             }
         }
         .padding(12)
@@ -545,6 +555,9 @@ struct FindingRow: View {
                         .foregroundColor(Theme.secondaryText)
                         .textSelection(.enabled)
                 }
+                NoteField(note: finding.note, editable: editable && [.open, .skipped].contains(finding.state)) {
+                    agentManager.quests.setFindingNote(questId, findingId: finding.id, note: $0)
+                }
                 if let evidence = finding.evidence, finding.state == .fixed {
                     Text("Fix: \(evidence)")
                         .font(.system(size: 12))
@@ -602,5 +615,60 @@ struct DeliveryCard: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
+    }
+}
+
+struct NoteField: View {
+    let note: String?
+    let editable: Bool
+    let save: (String) -> Void
+    @State private var editing = false
+    @State private var draft = ""
+
+    var body: some View {
+        if editing {
+            HStack(spacing: 6) {
+                TextField("Your direction, e.g. go with option B", text: $draft, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(1...4)
+                    .onSubmit(commit)
+                Button("Save", action: commit)
+                Button("Cancel") { editing = false }
+            }
+            .controlSize(.small)
+        } else if let note {
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: "text.bubble.fill")
+                    .foregroundColor(Theme.primary)
+                Text(note)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.primaryText)
+                    .textSelection(.enabled)
+                Spacer()
+                if editable {
+                    Button("Edit") { draft = note; editing = true }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.primary)
+                }
+            }
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: Theme.radiusSmall).fill(Theme.primaryContainer.opacity(0.35)))
+        } else if editable {
+            Button {
+                draft = ""
+                editing = true
+            } label: {
+                Label("Comment", systemImage: "text.bubble")
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundColor(Theme.primary)
+        }
+    }
+
+    private func commit() {
+        save(draft)
+        editing = false
     }
 }

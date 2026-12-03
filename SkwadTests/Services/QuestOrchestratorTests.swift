@@ -187,6 +187,29 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertEqual(QuestStore(directory: directory).loadAll().first?.tickets.count, 2, "tickets are persisted")
     }
 
+    func testTicketCommentsAloneRequestChangesFromTheLeadAndClearOnceSent() throws {
+        let (quest, leadId) = try questInTickets()
+        let ticket = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Export", body: "Option A: sync. Option B: queue.", repositoryPath: "/src/api", dependsOn: [])
+        orchestrator.setTicketNote(quest.id, ticketId: ticket.id, note: "  go with option B  ")
+        XCTAssertEqual(QuestStore(directory: directory).loadAll().first?.tickets.first?.note, "go with option B")
+
+        orchestrator.requestChanges(quest.id, feedback: "")
+
+        let sent = try XCTUnwrap(host.injected.last { $0.agentId == leadId }?.text)
+        XCTAssertTrue(sent.contains("#1 Export (ticketId \(ticket.id)): go with option B"))
+        XCTAssertNil(orchestrator.quests[0].tickets[0].note)
+    }
+
+    func testATicketCommentLeftAtApprovalReachesItsWorker() throws {
+        let (quest, leadId) = try questInTickets()
+        let ticket = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Export", body: "", repositoryPath: "/src/api", dependsOn: [])
+        orchestrator.setTicketNote(quest.id, ticketId: ticket.id, note: "go with option B")
+
+        try orchestrator.approve(quest.id)
+
+        XCTAssertTrue(host.added.last?.initialPrompt.contains("The user's direction for this ticket (it overrides the ticket text where they differ): go with option B") ?? false)
+    }
+
     func testApprovingTicketsCreatesOneWorktreePerTicketRepositoryOnASharedQuestBranch() throws {
         let (quest, leadId) = try questInTickets()
         try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "A", body: "", repositoryPath: "/src/api", dependsOn: [])
@@ -378,7 +401,27 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertEqual(findings.first { $0.id == apiFinding.id }?.evidence, "escaped; tests pass")
     }
 
+    func testFindingCommentsSteerTheFixAndSkippedOnesTellTheLeadWhy() throws {
+        let (quest, leadId, apiWorker) = try questInReview()
+        let fix = try orchestrator.reportFinding(agentId: leadId, priority: .p2, title: "Stale main", body: "Rebase or reset", repositoryPath: "/src/api", file: nil, line: nil)
+        let skip = try orchestrator.reportFinding(agentId: leadId, priority: .p3, title: "Rename label", body: "", repositoryPath: "/src/web", file: nil, line: nil)
+        orchestrator.setFindingNote(quest.id, findingId: fix.id, note: "reset local main, don't rebase")
+        orchestrator.setFindingSelected(quest.id, findingId: skip.id, selected: false)
+        orchestrator.setFindingNote(quest.id, findingId: skip.id, note: "label matches the design")
+
+        orchestrator.fixSelectedFindings(quest.id)
+        XCTAssertTrue(host.injected.last { $0.agentId == apiWorker }?.text.contains("The user's direction (follow it over the lead's suggestion): reset local main, don't rebase") ?? false)
+
+        git.commit("fix1", in: worktreePath("/src/api"))
+        try orchestrator.markFindingFixed(agentId: apiWorker, findingId: fix.id, evidence: "reset")
+        orchestrator.rerunReview(quest.id)
+        let rereview = try XCTUnwrap(host.injected.last { $0.agentId == leadId }?.text)
+        XCTAssertTrue(rereview.contains("- Rename label: label matches the design"))
+        XCTAssertFalse(rereview.contains("Stale main"), "only skipped findings with a comment are repeated to the lead")
+    }
+
     func testAFixLeftUnfinishedWhenTheWorkerStopsGoesBackToOpen() throws {
+
         let (quest, leadId, apiWorker) = try questInReview()
         let finding = try orchestrator.reportFinding(agentId: leadId, priority: .p1, title: "Bug", body: "", repositoryPath: "/src/api", file: nil, line: nil)
         orchestrator.fixSelectedFindings(quest.id)

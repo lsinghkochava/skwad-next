@@ -131,8 +131,17 @@ final class QuestOrchestrator {
     }
 
     func requestChanges(_ questId: UUID, feedback: String) {
-        let feedback = feedback.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !feedback.isEmpty, var quest = quests.first(where: { $0.id == questId }), let leadId = quest.leadAgentId else { return }
+        guard var quest = quests.first(where: { $0.id == questId }), let leadId = quest.leadAgentId else { return }
+        let ticketNotes = quest.stage == .tickets ? quest.tickets.enumerated().compactMap { index, ticket in
+            ticket.note.map { "- #\(index + 1) \(ticket.title) (ticketId \(ticket.id)): \($0)" }
+        } : []
+        let feedback = ([feedback.trimmingCharacters(in: .whitespacesAndNewlines)] + (ticketNotes.isEmpty ? [] : ["Comments on tickets:\n" + ticketNotes.joined(separator: "\n")]))
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+        guard !feedback.isEmpty else { return }
+        if !ticketNotes.isEmpty {
+            for index in quest.tickets.indices { quest.tickets[index].note = nil }
+        }
         if let index = quest.runs.lastIndex(where: { $0.stage == quest.stage && $0.agentId == leadId }) {
             quest.runs[index].status = .running
             quest.runs[index].updatedAt = now()
@@ -248,6 +257,25 @@ final class QuestOrchestrator {
         commit(quest)
     }
 
+    func setTicketNote(_ questId: UUID, ticketId: String, note: String) {
+        guard var quest = quests.first(where: { $0.id == questId }),
+              let index = quest.tickets.firstIndex(where: { $0.id == ticketId }) else { return }
+        quest.tickets[index].note = Self.normalizedNote(note)
+        commit(quest)
+    }
+
+    func setFindingNote(_ questId: UUID, findingId: String, note: String) {
+        guard var quest = quests.first(where: { $0.id == questId }),
+              let index = quest.findings.firstIndex(where: { $0.id == findingId }) else { return }
+        quest.findings[index].note = Self.normalizedNote(note)
+        commit(quest)
+    }
+
+    private static func normalizedNote(_ note: String) -> String? {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
     /// Selected open findings go to their repository's worker; unselected open ones are skipped for this round.
     func fixSelectedFindings(_ questId: UUID) {
         guard var quest = quests.first(where: { $0.id == questId }), quest.stage == .review else { return }
@@ -286,7 +314,7 @@ final class QuestOrchestrator {
         finishRuns(in: &quest, stage: .review, status: .completed)
         quest.reviewSummary = ""
         quest.runs.append(newRun(stage: .review, agentId: leadId))
-        host?.injectText(QuestPrompts.rereview, for: leadId)
+        host?.injectText(QuestPrompts.rereview(skipped: quest.findings.filter { $0.state == .skipped && $0.note != nil }), for: leadId)
         commit(quest)
     }
 
