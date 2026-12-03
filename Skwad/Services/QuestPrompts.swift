@@ -62,7 +62,7 @@ enum QuestPrompts {
         Ticket #\(number) (ticketId: \(ticket.id)): \(ticket.title)
 
         \(ticket.body)
-
+        \(ticket.note.map { "\nThe user's direction for this ticket (it overrides the ticket text where they differ): \($0)\n" } ?? "")
         You are in the quest worktree \(worktree.path) on branch \(worktree.branch). Call get-quest-context with your agentId for the approved requirements, and again if you lose track.
 
         Rules:
@@ -96,7 +96,8 @@ enum QuestPrompts {
     static func fixFindings(_ findings: [QuestFinding], quest: Quest, worktree: QuestWorktree) -> String {
         let list = findings.map { finding in
             let location = finding.file.map { " (\($0)\(finding.line.map { ":\($0)" } ?? ""))" } ?? ""
-            return "- findingId \(finding.id) [\(finding.priority.rawValue)] \(finding.title)\(location)\n  \(finding.body)"
+            let direction = finding.note.map { "\n  The user's direction (follow it over the lead's suggestion): \($0)" } ?? ""
+            return "- findingId \(finding.id) [\(finding.priority.rawValue)] \(finding.title)\(location)\n  \(finding.body)\(direction)"
         }.joined(separator: "\n")
         return """
         Skwad: the quest lead's review of "\(quest.title)" found problems in this repository, and the user selected these to fix:
@@ -113,9 +114,12 @@ enum QuestPrompts {
         """
     }
 
-    static let rereview = """
-        Skwad: the selected findings were fixed. Review the quest again: verify each fix, look for regressions, report new problems with report-quest-finding, rewrite the review summary with write-quest-artifact (stage "review"), then call submit-quest-stage.
-        """
+    static func rereview(skipped: [QuestFinding]) -> String {
+        let base = "Skwad: the selected findings were fixed. Review the quest again: verify each fix, look for regressions, report new problems with report-quest-finding, rewrite the review summary with write-quest-artifact (stage \"review\"), then call submit-quest-stage."
+        guard !skipped.isEmpty else { return base }
+        let list = skipped.map { "- \($0.title): \($0.note ?? "")" }.joined(separator: "\n")
+        return base + "\n\nThe user skipped these findings and said why. Do not report them again unless something new changes that:\n" + list
+    }
 
     static func stageStarted(_ stage: QuestStage, quest: Quest) -> String {
         "Skwad: \"\(quest.title)\" moved to \(stage.title).\n\n\(stageInstructions(stage))"

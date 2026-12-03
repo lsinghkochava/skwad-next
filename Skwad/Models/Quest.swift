@@ -29,6 +29,8 @@ struct QuestTicket: Codable, Identifiable, Equatable {
     var repositoryPath: String
     var dependsOn: [String]
     var done: Bool
+    /// Consumed by Request changes (cleared after); otherwise carried into the worker prompt on approval.
+    var note: String? = nil
 }
 
 struct TicketEvidence: Codable, Equatable {
@@ -90,6 +92,7 @@ struct QuestFinding: Codable, Identifiable, Equatable {
     /// The worker fixing it, and its worktree HEAD when the fix started; a fix needs commits after it.
     var assignedAgentId: UUID?
     var fixStartSha: String?
+    var note: String? = nil
 }
 
 struct QuestWorktree: Codable, Equatable {
