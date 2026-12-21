@@ -229,4 +229,41 @@ final class DiffViewUITests: XCTestCase {
         XCTAssertEqual(diff.additions, 0)
         XCTAssertEqual(diff.deletions, 0)
     }
+
+    // MARK: - Syntax highlighting
+
+    func testHighlighterSplitsAHunkIntoOldAndNewFileText() {
+        let hunk = createSimpleDiff().hunks[0]
+        let sides = DiffHighlighter.Sides(hunk)
+        XCTAssertEqual(sides.old, ["import Foundation", "let old = true", ""])
+        XCTAssertEqual(sides.new, ["import Foundation", "let new = true", "let another = false", ""])
+        XCTAssertTrue(sides.positions[hunk.lines[2].id]! == (true, 1))
+        XCTAssertTrue(sides.positions[hunk.lines[4].id]! == (false, 2))
+        XCTAssertNil(sides.positions[hunk.lines[0].id])
+    }
+
+    func testHighlightedTextSplitsBackIntoItsLinesKeepingEmptyOnes() {
+        XCTAssertEqual(DiffHighlighter.lines(of: AttributedString("a\n\nb"), count: 3)?.map { String($0.characters) }, ["a", "", "b"])
+        XCTAssertNil(DiffHighlighter.lines(of: AttributedString("a\nb"), count: 3))
+    }
+
+    func testLanguageAliasIsTheExtensionOrTheBareFileName() {
+        XCTAssertEqual(DiffHighlighter.languageAlias(for: "pkg/errorutil/errors_test.go"), "go")
+        XCTAssertEqual(DiffHighlighter.languageAlias(for: "build/Dockerfile"), "dockerfile")
+    }
+
+    @MainActor
+    func testAMultiLineCommentIsColoredOnEveryLineItSpans() async {
+        let lines = ["/* opens", "still comment */", "let x = 1"].enumerated().map {
+            DiffLine(kind: .addition, content: $0.element, oldLineNumber: nil, newLineNumber: $0.offset + 1)
+        }
+        let diff = FileDiff(path: "a.swift", oldPath: nil, isBinary: false,
+                            hunks: [DiffHunk(header: "@@ -0,0 +1,3 @@", oldStart: 0, oldCount: 0, newStart: 1, newCount: 3, lines: lines)])
+        let highlighted = await DiffHighlighter.highlight(diff, dark: false)
+        func color(_ line: Int) -> NSColor? { highlighted[lines[line].id]?.runs.first?.appKit.foregroundColor }
+        XCTAssertEqual(lines.map { highlighted[$0.id].map { String($0.characters) } }, lines.map(\.content))
+        XCTAssertNotNil(color(1))
+        XCTAssertEqual(color(1), color(0), "the comment's second line keeps the comment color")
+        XCTAssertNotEqual(color(2), color(0))
+    }
 }
