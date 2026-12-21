@@ -108,10 +108,17 @@ enum QuestPrompts {
         """
     }
 
-    static func resolveConflicts(base: String, worktree: QuestWorktree) -> String {
-        """
-        Skwad: merging the quest branch \(worktree.branch) into \(base) conflicts. In \(worktree.path), run `git merge \(base)`, resolve the conflicts keeping both sides' intent, run the checks, and commit. Do not push. Tell the user in one line when it is done.
-        """
+    static func pullRequestBody(_ quest: Quest, repositoryPath: String) -> String {
+        let tickets = quest.tickets.filter { $0.repositoryPath == repositoryPath }
+            .map { "- [\($0.done ? "x" : " ")] \($0.title)" }
+            .joined(separator: "\n")
+        return [
+            ("Requirements", quest.requirements),
+            ("Tickets", tickets),
+            ("Review", quest.reviewSummary),
+        ].filter { !$0.1.isEmpty }
+            .map { "## \($0.0)\n\n\($0.1)" }
+            .joined(separator: "\n\n")
     }
 
     static func rereview(skipped: [QuestFinding]) -> String {

@@ -19,6 +19,7 @@ final class FakeQuestHost: QuestAgentHost {
     func injectText(_ text: String, for agentId: UUID) { injected.append((text, agentId)) }
     func focusAgent(_ agentId: UUID) { focused.append(agentId) }
     func hasAgent(_ agentId: UUID) -> Bool { added.contains { $0.id == agentId } && !closed.contains(agentId) }
+    func closeAgent(_ agentId: UUID) { closed.insert(agentId) }
     var notifications: [(title: String, body: String)] = []
     func notify(title: String, body: String, agentId: UUID) { notifications.append((title, body)) }
 }
@@ -46,16 +47,15 @@ final class FakeQuestGit: QuestGit {
 
     func commit(_ sha: String, in path: String) { commitsByPath[path, default: []].insert(sha, at: 0) }
 
-    var merged: [(branch: String, path: String)] = []
-    var conflictingPaths: Set<String> = []
-
     func currentBranch(in path: String) -> String? { "main" }
-    func hasUncommittedChanges(in path: String) -> Bool { false }
-    var mergeBases: [String] = []
-    func merge(branch: String, into path: String, base: String) throws {
-        if conflictingPaths.contains(path) { throw QuestGitError.conflicts(base: base) }
-        merged.append((branch, path))
-        mergeBases.append(base)
+    func diff(in path: String, since base: String) -> [FileDiff] { [] }
+
+    var pushes: [(path: String, branch: String, base: String, title: String, body: String)] = []
+    var pushError: QuestGitError?
+    func pushAndOpenPullRequest(in path: String, branch: String, base: String, title: String, body: String) throws -> String {
+        if let pushError { throw pushError }
+        pushes.append((path, branch, base, title, body))
+        return "https://github.com/acme/repo/pull/\(pushes.count)"
     }
 }
 
@@ -281,6 +281,39 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertEqual(orchestrator.quests[0].runs.filter { $0.stage == .implementation }.map(\.ticketId), [a.id])
     }
 
+    func testApprovingTicketsInTheBackgroundAddsWorktreesThenStartsImplementation() async throws {
+        let (quest, leadId) = try questInTickets()
+        _ = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Endpoint", body: "", repositoryPath: "/src/api", dependsOn: [])
+        try await orchestrator.approveAndContinue(quest.id)
+        XCTAssertEqual(orchestrator.quests[0].stage, .implementation)
+        XCTAssertEqual(git.created.map(\.repo), ["/src/api"])
+        XCTAssertEqual(host.added.dropFirst().map(\.folder), [worktreePath("/src/api")])
+        XCTAssertTrue(orchestrator.preparingWorktrees.isEmpty)
+    }
+
+    func testAWorktreeFailureInTheBackgroundKeepsTheQuestInTickets() async throws {
+        let (quest, leadId) = try questInTickets()
+        _ = try orchestrator.upsertTicket(agentId: leadId, ticketId: nil, title: "Endpoint", body: "", repositoryPath: "/src/api", dependsOn: [])
+        git.failingRepositories = ["/src/api"]
+        do {
+            try await orchestrator.approveAndContinue(quest.id)
+            XCTFail("expected a worktree failure")
+        } catch {
+            XCTAssertEqual(error as? QuestError, .worktreeFailed(repository: "/src/api", reason: GitError.commandFailed(command: "git worktree add", message: "branch exists", exitCode: 128).localizedDescription))
+        }
+        XCTAssertEqual(orchestrator.quests[0].stage, .tickets)
+        XCTAssertTrue(orchestrator.preparingWorktrees.isEmpty)
+    }
+
+    func testDeletingAQuestClosesItsLeadAndWorkersOnly() throws {
+        let (quest, leadId, _, _, _) = try questInImplementation()
+        let apiWorker = host.added[1].id
+        let unrelated = host.addQuestAgent(folder: "/src/other", name: "other", agentType: "claude", initialPrompt: "", additionalDirectories: [])!
+        orchestrator.delete(quest.id)
+        XCTAssertEqual(host.closed, [leadId, apiWorker])
+        XCTAssertTrue(host.hasAgent(unrelated))
+    }
+
     func testCompletionNeedsNewCommitsThenReusesTheWorkerAndStartsDependents() throws {
         let (_, leadId, a, b, c) = try questInImplementation()
         let apiWorker = host.added[1].id
@@ -447,29 +480,43 @@ final class QuestOrchestratorTests: XCTestCase {
 
     // MARK: - Ship
 
-    func testMergingEveryRepositoryCompletesTheQuestAndConflictsGoToTheWorker() throws {
-        let (quest, leadId, apiWorker) = try questInReview()
+    func testShippingPushesEachRepositoryToAPullRequestOrLeavesItAndCompletesTheQuest() throws {
+        let (quest, leadId, _) = try questInReview()
         try orchestrator.writeArtifact(agentId: leadId, stage: .review, content: "Looks good")
         try orchestrator.approve(quest.id)
-        git.conflictingPaths = ["/src/web"]
+        git.pushError = .pushFailed("no remote")
 
-        try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/api")
-        XCTAssertEqual(git.merged.map(\.path), ["/src/api"])
-        XCTAssertTrue(git.merged[0].branch.hasPrefix("quest/"))
+        let failed = expectation(description: "push fails")
+        Task {
+            do { try await self.orchestrator.openPullRequest(quest.id, repositoryPath: "/src/api") } catch {
+                XCTAssertEqual(error as? QuestGitError, .pushFailed("no remote"))
+                failed.fulfill()
+            }
+        }
+        wait(for: [failed], timeout: 2)
+        XCTAssertNil(orchestrator.quests[0].deliveries[0].outcome, "a failed push leaves the repository to ship")
+
+        git.pushError = nil
+        let pushed = expectation(description: "pull request opened")
+        Task {
+            try await self.orchestrator.openPullRequest(quest.id, repositoryPath: "/src/api")
+            pushed.fulfill()
+        }
+        wait(for: [pushed], timeout: 2)
+        let push = try XCTUnwrap(git.pushes.first)
+        XCTAssertEqual(push.path, worktreePath("/src/api"))
+        XCTAssertTrue(push.branch.hasPrefix("quest/csv-export-"))
+        XCTAssertEqual(push.base, "main")
+        XCTAssertEqual(push.title, "CSV export")
+        XCTAssertTrue(push.body.contains("## Review\n\nLooks good"))
+        XCTAssertEqual(orchestrator.quests[0].deliveries[0].outcome, .pullRequest)
+        XCTAssertEqual(orchestrator.quests[0].deliveries[0].pullRequestURL, "https://github.com/acme/repo/pull/1")
         XCTAssertFalse(orchestrator.quests[0].completed)
 
-        XCTAssertThrowsError(try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/web")) {
-            XCTAssertEqual($0 as? QuestGitError, .conflicts(base: "main"))
-        }
-        let webWorker = host.added.last!.id
-        XCTAssertTrue(host.injected.last { $0.agentId == webWorker }?.text.contains("git merge main") ?? false)
-        XCTAssertFalse(orchestrator.quests[0].deliveries.first { $0.repositoryPath == "/src/web" }!.merged)
-        XCTAssertNotEqual(webWorker, apiWorker)
-
-        git.conflictingPaths = []
-        try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/web")
+        orchestrator.leaveAsIs(quest.id, repositoryPath: "/src/web")
+        XCTAssertEqual(orchestrator.quests[0].deliveries[1].outcome, .leftAsIs)
         XCTAssertTrue(orchestrator.quests[0].completed)
-        XCTAssertTrue(orchestrator.quests[0].isShipped)
+        XCTAssertEqual(git.pushes.count, 1, "leaving a repository as is pushes nothing")
     }
 
     // MARK: - Relaunch
@@ -592,11 +639,14 @@ final class QuestOrchestratorTests: XCTestCase {
         XCTAssertEqual(evidence.commits, ["finished"], "the commit made before the retry still counts")
     }
 
-    func testShipMergesIntoTheRecordedBaseBranch() throws {
-        let (quest, leadId, _) = try questInReview()
-        try orchestrator.writeArtifact(agentId: leadId, stage: .review, content: "Good")
-        try orchestrator.approve(quest.id)
-        try orchestrator.mergeDelivery(quest.id, repositoryPath: "/src/api")
-        XCTAssertEqual(git.mergeBases, ["main"])
+    func testAPullRequestBodyListsOnlyThatRepositorysTickets() throws {
+        let (_, _, a, _, c) = try questInImplementation()
+        var quest = orchestrator.quests[0]
+        quest.requirements = "# Brief"
+        let body = QuestPrompts.pullRequestBody(quest, repositoryPath: "/src/web")
+        XCTAssertTrue(body.hasPrefix("## Requirements\n\n# Brief"))
+        XCTAssertTrue(body.contains("- [ ] \(c.title)"))
+        XCTAssertFalse(body.contains(a.title))
+        XCTAssertFalse(body.contains("## Review"), "empty sections are left out")
     }
 }

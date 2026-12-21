@@ -8,6 +8,7 @@ protocol QuestAgentHost: AnyObject {
     func addQuestAgent(folder: String, name: String, agentType: String, initialPrompt: String, additionalDirectories: [String]) -> UUID?
     func injectText(_ text: String, for agentId: UUID)
     func focusAgent(_ agentId: UUID)
+    func closeAgent(_ agentId: UUID)
     func hasAgent(_ agentId: UUID) -> Bool
     func notify(title: String, body: String, agentId: UUID)
 }
@@ -54,6 +55,8 @@ final class QuestOrchestrator {
 
     private(set) var quests: [Quest]
     var activeQuestId: UUID?
+    /// Quests whose approved tickets are still getting worktrees; the workbench already shows Implementation.
+    private(set) var preparingWorktrees: Set<UUID> = []
     /// Agents restored after a relaunch that still owe work; they get a resume prompt once they register.
     @ObservationIgnored private var awaitingResume: Set<UUID> = []
 
@@ -130,6 +133,17 @@ final class QuestOrchestrator {
         commit(quest)
     }
 
+    /// Approving tickets fetches and adds git worktrees, which can take seconds, so that part runs off the main thread.
+    func approveAndContinue(_ questId: UUID) async throws {
+        guard let quest = quests.first(where: { $0.id == questId }) else { return }
+        if quest.stage == .tickets, quest.isReady(.tickets) {
+            preparingWorktrees.insert(questId)
+            defer { preparingWorktrees.remove(questId) }
+            try await provisionWorktreesInBackground(questId)
+        }
+        try approve(questId)
+    }
+
     func requestChanges(_ questId: UUID, feedback: String) {
         guard var quest = quests.first(where: { $0.id == questId }), let leadId = quest.leadAgentId else { return }
         let ticketNotes = quest.stage == .tickets ? quest.tickets.enumerated().compactMap { index, ticket in
@@ -151,6 +165,10 @@ final class QuestOrchestrator {
     }
 
     func delete(_ questId: UUID) {
+        if let quest = quests.first(where: { $0.id == questId }) {
+            let agentIds = Set([quest.leadAgentId].compactMap { $0 } + quest.runs.map(\.agentId) + quest.findings.compactMap(\.assignedAgentId))
+            for agentId in agentIds where host?.hasAgent(agentId) == true { host?.closeAgent(agentId) }
+        }
         quests.removeAll { $0.id == questId }
         try? store.delete(questId)
         if activeQuestId == questId { activeQuestId = nil }
@@ -320,29 +338,41 @@ final class QuestOrchestrator {
 
     // MARK: - Ship
 
-    /// Where the quest branch would merge and how many commits it carries, for the ship card.
     func deliveryDetails(_ quest: Quest, repositoryPath: String) -> (base: String?, commits: Int) {
         guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return (nil, 0) }
         return (worktree.baseBranch ?? git.currentBranch(in: repositoryPath), git.commits(in: worktree.path, since: worktree.baseSha).count)
     }
 
-    func mergeDelivery(_ questId: UUID, repositoryPath: String) throws {
-        guard var quest = quests.first(where: { $0.id == questId }), quest.stage == .ship,
-              let deliveryIndex = quest.deliveries.firstIndex(where: { $0.repositoryPath == repositoryPath && !$0.merged }),
-              let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return }
-        guard let base = worktree.baseBranch ?? git.currentBranch(in: repositoryPath) else {
-            throw QuestGitError.wrongBranch(expected: "the quest's base branch", actual: nil)
-        }
-        do {
-            try git.merge(branch: worktree.branch, into: repositoryPath, base: base)
-        } catch QuestGitError.conflicts(let base) {
-            if let worker = worker(for: repositoryPath, in: quest) {
-                host?.injectText(QuestPrompts.resolveConflicts(base: base, worktree: worktree), for: worker)
-            }
-            throw QuestGitError.conflicts(base: base)
-        }
-        quest.deliveries[deliveryIndex].merged = true
-        quest.deliveries[deliveryIndex].mergedAt = now()
+    func codeChanges(_ quest: Quest, repositoryPath: String) async -> [FileDiff] {
+        guard let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }) else { return [] }
+        let git = self.git
+        return await Task.detached { git.diff(in: worktree.path, since: worktree.baseSha) }.value
+    }
+
+    func openPullRequest(_ questId: UUID, repositoryPath: String) async throws {
+        guard let quest = quests.first(where: { $0.id == questId }), quest.stage == .ship,
+              quest.deliveries.contains(where: { $0.repositoryPath == repositoryPath && $0.outcome == nil }),
+              let worktree = quest.worktrees.first(where: { $0.repositoryPath == repositoryPath }),
+              let base = worktree.baseBranch ?? git.currentBranch(in: repositoryPath) else { return }
+        let git = self.git
+        let title = quest.title
+        let body = QuestPrompts.pullRequestBody(quest, repositoryPath: repositoryPath)
+        let url = try await Task.detached {
+            try git.pushAndOpenPullRequest(in: worktree.path, branch: worktree.branch, base: base, title: title, body: body)
+        }.value
+        recordDelivery(questId, repositoryPath: repositoryPath, outcome: .pullRequest, url: url)
+    }
+
+    func leaveAsIs(_ questId: UUID, repositoryPath: String) {
+        recordDelivery(questId, repositoryPath: repositoryPath, outcome: .leftAsIs, url: nil)
+    }
+
+    private func recordDelivery(_ questId: UUID, repositoryPath: String, outcome: DeliveryOutcome, url: String?) {
+        guard var quest = quests.first(where: { $0.id == questId }),
+              let index = quest.deliveries.firstIndex(where: { $0.repositoryPath == repositoryPath && $0.outcome == nil }) else { return }
+        quest.deliveries[index].outcome = outcome
+        quest.deliveries[index].pullRequestURL = url
+        quest.deliveries[index].shippedAt = now()
         quest.completed = quest.isShipped
         quest.updatedAt = now()
         commit(quest)
@@ -542,10 +572,33 @@ final class QuestOrchestrator {
     // MARK: - Helpers
 
     /// One worktree per repository that has tickets. Progress is saved as it goes, so a retry only creates what is missing.
-    private func provisionWorktrees(_ quest: inout Quest) throws {
+    private func missingWorktrees(_ quest: Quest) -> (branch: String, repositories: [String]) {
         let repositories = quest.tickets.map(\.repositoryPath).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         let branch = quest.worktrees.first?.branch ?? QuestNaming.branch(for: quest.title)
-        for repository in repositories where !quest.worktrees.contains(where: { $0.repositoryPath == repository }) {
+        return (branch, repositories.filter { repository in !quest.worktrees.contains { $0.repositoryPath == repository } })
+    }
+
+    private func provisionWorktreesInBackground(_ questId: UUID) async throws {
+        guard let quest = quests.first(where: { $0.id == questId }) else { return }
+        let (branch, repositories) = missingWorktrees(quest)
+        let git = self.git
+        for repository in repositories {
+            let path = GitWorktreeManager.shared.suggestedWorktreePath(repoPath: repository, branchName: branch)
+            let base: WorktreeBase
+            do {
+                base = try await Task.detached { try git.createWorktree(repoPath: repository, branch: branch, path: path) }.value
+            } catch {
+                throw QuestError.worktreeFailed(repository: repository, reason: error.localizedDescription)
+            }
+            guard var latest = quests.first(where: { $0.id == questId }) else { return }
+            latest.worktrees.append(QuestWorktree(repositoryPath: repository, path: path, branch: branch, baseSha: base.sha, baseBranch: base.branch))
+            commit(latest)
+        }
+    }
+
+    private func provisionWorktrees(_ quest: inout Quest) throws {
+        let (branch, repositories) = missingWorktrees(quest)
+        for repository in repositories {
             let path = GitWorktreeManager.shared.suggestedWorktreePath(repoPath: repository, branchName: branch)
             do {
                 let base = try git.createWorktree(repoPath: repository, branch: branch, path: path)

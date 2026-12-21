@@ -9,40 +9,40 @@ enum Theme {
         }))
     }
 
-    static let primary = dynamic(light: "#1B4FB2", dark: "#7DA6FF")
-    static let onPrimary = dynamic(light: "#FFFFFF", dark: "#081B3F")
-    static let primaryContainer = dynamic(light: "#EFF4FF", dark: "#17356E")
-    static let onPrimaryContainer = dynamic(light: "#1E4B97", dark: "#C9DBFF")
+    static let primary = dynamic(light: "#0B57D0", dark: "#8AB4F8")
+    static let onPrimary = dynamic(light: "#FFFFFF", dark: "#062E6F")
+    static let primaryContainer = dynamic(light: "#D3E3FD", dark: "#0842A0")
+    static let onPrimaryContainer = dynamic(light: "#041E49", dark: "#D3E3FD")
     static let success = dynamic(light: "#079669", dark: "#5ED9A6")
     static let warning = dynamic(light: "#D97708", dark: "#F2B35B")
     static let error = dynamic(light: "#D5351F", dark: "#FF8A78")
 
-    static let surface = dynamic(light: "#F9F9F9", dark: "#0D0F12")
-    static let surfaceLowest = dynamic(light: "#FFFFFF", dark: "#15181D")
-    static let surfaceLow = dynamic(light: "#F4F4F4", dark: "#1B1F25")
-    static let surfaceBase = dynamic(light: "#EFEFEF", dark: "#232832")
-    static let surfaceHigh = dynamic(light: "#E8E8E8", dark: "#2B313C")
+    static let surface = dynamic(light: "#F8FAFD", dark: "#0E0F10")
+    static let surfaceLowest = dynamic(light: "#FFFFFF", dark: "#131314")
+    static let surfaceLow = dynamic(light: "#F0F4F9", dark: "#1E1F20")
+    static let surfaceBase = dynamic(light: "#E9EEF6", dark: "#282A2C")
+    static let surfaceHigh = dynamic(light: "#DDE3EA", dark: "#333537")
 
-    static let primaryText = dynamic(light: "#0D0D0D", dark: "#F1F4F8")
-    static let secondaryText = dynamic(light: "#666666", dark: "#AAB3C0")
-    static let border = dynamic(light: "#DEDEDE", dark: "#323946")
-    static let borderStrong = dynamic(light: "#B0B0B0", dark: "#566171")
+    static let primaryText = dynamic(light: "#1F1F1F", dark: "#E3E3E3")
+    static let secondaryText = dynamic(light: "#5E6166", dark: "#A8ABAF")
+    static let border = dynamic(light: "#E0E4EA", dark: "#2E3033")
+    static let borderStrong = dynamic(light: "#B8BFC8", dark: "#4A4D51")
 
-    static let shellSidebar = dynamic(light: "#FFFFFF", dark: "#15181D", lightAlpha: 0.12, darkAlpha: 0.20)
+    static let shellSidebar = Color.clear
     static let shellMain = surfaceLowest
 
-    // Gemini's signature blue-to-violet glow, washed over the translucent window.
-    static let glowBlue = dynamic(light: "#4285F4", dark: "#4285F4", lightAlpha: 0.45, darkAlpha: 0.45)
-    static let glowViolet = dynamic(light: "#9B72CB", dark: "#9B72CB", lightAlpha: 0.32, darkAlpha: 0.35)
-    static let glowRose = dynamic(light: "#D96570", dark: "#D96570", lightAlpha: 0.16, darkAlpha: 0.18)
+    /// Window backdrop: near-black (near-white in light mode) with a deep blue glow below center.
+    static let backdropBase = dynamic(light: "#F8FAFD", dark: "#060708", lightAlpha: 0.65, darkAlpha: 0.97)
+    static let backdropGlow = dynamic(light: "#8AB4F8", dark: "#1D2E80", lightAlpha: 0.85, darkAlpha: 0.95)
+    static let starColor = dynamic(light: "#4285F4", dark: "#FFFFFF", lightAlpha: 0.35, darkAlpha: 0.9)
 
-    static let selectionBackground = surfaceBase
+    static let selectionBackground = dynamic(light: "#1F1F1F", dark: "#282A2C", lightAlpha: 0.08)
     static let selectionBorder = Color.clear
 
     static let radiusSmall: CGFloat = 4
     static let radiusMedium: CGFloat = 6
     static let radiusLarge: CGFloat = 8
-    static let radiusXL: CGFloat = 12
+    static let radiusXL: CGFloat = 14
 
     // Split pane: unfocused pane dimming
     static let unfocusedOverlayOpacity: Double = 0.1
@@ -60,13 +60,13 @@ enum TerminalTheme {
     }
 
     static let light = Palette(
-        background: "#FFFFFF", foreground: "#0D0D0D", cursor: "#1B4FB2", selection: "#D6E2FA",
+        background: "#FFFFFF", foreground: "#1F1F1F", cursor: "#0B57D0", selection: "#D3E3FD",
         ansi: ["#24292F", "#CF222E", "#116329", "#9A6700", "#0969DA", "#8250DF", "#1B7C83", "#6E7781",
                "#57606A", "#A40E26", "#1A7F37", "#7D4E00", "#218BFF", "#A475F9", "#3192AA", "#8C959F"]
     )
 
     static let dark = Palette(
-        background: "#15181D", foreground: "#F1F4F8", cursor: "#7DA6FF", selection: "#17356E",
+        background: "#131314", foreground: "#E3E3E3", cursor: "#8AB4F8", selection: "#24396B",
         ansi: ["#484F58", "#FF7B72", "#3FB950", "#D29922", "#58A6FF", "#BC8CFF", "#39C5CF", "#B1BAC4",
                "#6E7681", "#FFA198", "#56D364", "#E3B341", "#79C0FF", "#D2A8FF", "#56D4DD", "#F0F6FC"]
     )
@@ -92,16 +92,61 @@ enum TerminalTheme {
     }
 }
 
-/// Translucent window backdrop: behind-window blur with Gemini-style radial glows.
+/// Window backdrop: near-black with a deep blue glow, over the behind-window blur, with a twinkling star field.
 struct GlassBackdrop: View {
+    /// Horizontal glow center in points from the leading edge; nil centers it on the window.
+    var glowCenterX: CGFloat?
+
     var body: some View {
-        ZStack {
-            BehindWindowBlur()
-            RadialGradient(colors: [Theme.glowBlue, .clear], center: .topLeading, startRadius: 0, endRadius: 1100)
-            RadialGradient(colors: [Theme.glowViolet, .clear], center: .bottomLeading, startRadius: 0, endRadius: 900)
-            RadialGradient(colors: [Theme.glowRose, .clear], center: .topTrailing, startRadius: 0, endRadius: 700)
+        GeometryReader { geo in
+            ZStack {
+                BehindWindowBlur()
+                Theme.backdropBase
+                EllipticalGradient(colors: [Theme.backdropGlow, Theme.backdropGlow.opacity(0.35), .clear],
+                                   center: UnitPoint(x: glowCenterX.map { $0 / max(geo.size.width, 1) } ?? 0.55, y: 0.55),
+                                   startRadiusFraction: 0, endRadiusFraction: 0.7)
+                StarField()
+            }
         }
         .ignoresSafeArea()
+    }
+}
+
+/// Seeded stars (stable across launches) that twinkle; static when Reduce Motion is on.
+struct StarField: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    struct Star {
+        let x, y, size, phase, speed: Double
+    }
+
+    static let stars: [Star] = {
+        var seed: UInt64 = 0x5EED_5CAD
+        func next() -> Double {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Double(seed >> 11) / Double(1 << 53)
+        }
+        // The first 7 draws were the big sparkles; skipping them keeps every dot where it was.
+        return (0..<170).compactMap { index in
+            let star = Star(x: next(), y: next(), size: index < 7 ? 5 + next() * 6 : 0.5 + next() * 1.4,
+                            phase: next() * .pi * 2, speed: 0.4 + next() * 1.2)
+            return index < 7 ? nil : star
+        }
+    }()
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: reduceMotion)) { context in
+            let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
+            Canvas { canvas, size in
+                for star in Self.stars {
+                    let twinkle = 0.55 + 0.45 * sin(time * star.speed + star.phase)
+                    let center = CGPoint(x: star.x * size.width, y: star.y * size.height)
+                    canvas.opacity = 0.25 + 0.6 * twinkle
+                    canvas.fill(Path(ellipseIn: CGRect(x: center.x - star.size / 2, y: center.y - star.size / 2, width: star.size, height: star.size)), with: .color(Theme.starColor))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -123,6 +168,6 @@ extension View {
         self
             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
-            .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+            .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
     }
 }

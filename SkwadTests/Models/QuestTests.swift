@@ -26,16 +26,16 @@ final class QuestTests: XCTestCase {
         XCTAssertEqual(m.stage, .implementation)
     }
 
-    func testShipStartsWithOnePendingDeliveryPerWorktreeAndCompletesWhenAllMerge() throws {
+    func testShipStartsWithOnePendingDeliveryPerWorktreeAndCompletesOnceEachHasAnOutcome() throws {
         var m = quest()
         m.stage = .review
         m.reviewSummary = "Looks good"
         m.worktrees = [QuestWorktree(repositoryPath: api, path: "/wt/api", branch: "quest/csv", baseSha: "abc")]
         try m.advance()
         XCTAssertEqual(m.stage, .ship)
-        XCTAssertEqual(m.deliveries, [QuestDelivery(repositoryPath: api, merged: false, mergedAt: nil)])
+        XCTAssertEqual(m.deliveries, [QuestDelivery(repositoryPath: api)])
         XCTAssertFalse(m.isShipped)
-        m.deliveries[0].merged = true
+        m.deliveries[0].outcome = .leftAsIs
         XCTAssertTrue(m.isShipped)
     }
 

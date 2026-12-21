@@ -101,14 +101,17 @@ struct QuestWorktree: Codable, Equatable {
     let branch: String
     /// Commit the worktree branched from; ticket commits are verified against it.
     let baseSha: String
-    /// Branch the worktree was cut from and Ship merges back into; optional so earlier quest files still load.
+    /// Branch the worktree was cut from and its pull request targets; optional so earlier quest files still load.
     var baseBranch: String?
 }
 
+enum DeliveryOutcome: String, Codable { case pullRequest, leftAsIs }
+
 struct QuestDelivery: Codable, Equatable {
     let repositoryPath: String
-    var merged: Bool
-    var mergedAt: Date?
+    var outcome: DeliveryOutcome? = nil
+    var pullRequestURL: String? = nil
+    var shippedAt: Date? = nil
 }
 
 enum QuestError: LocalizedError, Equatable {
@@ -193,13 +196,13 @@ struct Quest: Codable, Identifiable, Equatable {
         guard isReady(stage), let next = stage.next else { throw QuestError.stageNotReady(stage) }
         stage = next
         if next == .ship {
-            deliveries = worktrees.map { QuestDelivery(repositoryPath: $0.repositoryPath, merged: false, mergedAt: nil) }
+            deliveries = worktrees.map { QuestDelivery(repositoryPath: $0.repositoryPath) }
         }
         updatedAt = now
     }
 
     var isShipped: Bool {
-        !deliveries.isEmpty && deliveries.allSatisfy(\.merged)
+        !deliveries.isEmpty && deliveries.allSatisfy { $0.outcome != nil }
     }
 
     // MARK: - Tickets

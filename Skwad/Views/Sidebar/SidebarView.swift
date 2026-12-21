@@ -16,6 +16,11 @@ struct SidebarView: View {
     @State private var dropTargetAgentId: UUID?
     @State private var dropPosition: DropPosition = .above
 
+    /// A quest or dashboard covers the terminals, so the active agent is not what is on screen.
+    private var agentTerminalsShown: Bool {
+        agentManager.quests.activeQuestId == nil && !agentManager.showDashboard && !agentManager.showGlobalDashboard
+    }
+
     var body: some View {
         VStack() {
           
@@ -48,9 +53,6 @@ struct SidebarView: View {
             // Agent list
             ScrollView {
                 LazyVStack(spacing: 2) {
-                    // Overview row
-                    overviewRow
-
                     if !isCompact {
                         questsSection
                         sectionHeader("Agents")
@@ -75,7 +77,7 @@ struct SidebarView: View {
                         ) {
                             AgentRowView(
                                 agent: agent,
-                                isSelected: agentManager.isAgentActive(agent.id),
+                                isSelected: agentTerminalsShown && agentManager.isAgentActive(agent.id),
                                 companions: agentManager.companions(of: agent.id),
                                 isCompact: isCompact
                             )
@@ -254,51 +256,6 @@ struct SidebarView: View {
             }
         }
         .padding(.bottom, 6)
-    }
-
-    // MARK: - Overview Row
-
-    private var overviewRow: some View {
-        Group {
-            if isCompact {
-                VStack(spacing: 4) {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.title2)
-                        .foregroundColor(agentManager.showDashboard ? Theme.primaryText : Theme.secondaryText)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(agentManager.showDashboard ? Theme.selectionBackground : Color.clear)
-                .cornerRadius(Theme.radiusMedium)
-                .contentShape(Rectangle())
-                .help("Dashboard")
-            } else {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.system(size: 13))
-                        .foregroundColor(Theme.secondaryText)
-                        .frame(width: 18, height: 18)
-
-                    Text("Dashboard")
-                        .font(.system(size: 13, weight: agentManager.showDashboard ? .semibold : .regular))
-                        .foregroundColor(Theme.primaryText)
-
-                    Spacer()
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(agentManager.showDashboard ? Theme.selectionBackground : Color.clear)
-                .cornerRadius(Theme.radiusMedium)
-                .contentShape(Rectangle())
-            }
-        }
-        .padding(.bottom, 4)
-        .onTapGesture {
-            withAnimation(.easeInOut(duration: 0.25)) {
-                agentManager.quests.activeQuestId = nil
-                agentManager.showDashboard.toggle()
-            }
-        }
     }
 
     // MARK: - Drag and Drop
