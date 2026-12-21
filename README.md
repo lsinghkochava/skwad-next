@@ -26,6 +26,19 @@ Meet your new, slightly revolutionary coding crew. Skwad is a macOS app that run
 - **Markdown preview** - View plans and documentation in a themed panel with dark mode support
 - **Git integration** - Worktree support, repo discovery, diff viewer, stage/commit panel
 - **Activity detection** - See which agents are working or idle at a glance
+- **Quests** - Take one feature from brief to pull request with a lead agent and per-repo workers, approving each stage
+
+## Quests
+
+A Quest runs one feature through five stages. You approve or request changes at the end of each one in the quest workbench.
+
+1. **Requirements** - the lead agent interviews you and writes a brief with acceptance criteria.
+2. **Tickets** - the lead cuts agent-sized tickets, each scoped to one repository, with dependencies.
+3. **Implementation** - Skwad starts one worker per repository in its own git worktree and hands out tickets in dependency order. Workers commit locally and message the lead when blocked.
+4. **Review** - the lead reviews every worktree against the brief and reports prioritized findings (p0-p3). You pick which ones get fixed.
+5. **Ship** - per repository, Skwad pushes the quest branch and opens a pull request with `gh`, or leaves the branch as is.
+
+Comments on tickets go to the lead with your change request; comments on findings go to the worker that fixes them and override the lead's suggestion. Shipping needs the [GitHub CLI](https://cli.github.com/) signed in.
 
 ## Requirements
 
