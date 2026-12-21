@@ -651,7 +651,7 @@ final class AppSettingsTests: XCTestCase {
     func testGhosttyThemeFileWritesColorsAndFullPalette() {
         let file = TerminalTheme.ghosttyThemeFile(TerminalTheme.light)
         XCTAssertTrue(file.contains("background = #FFFFFF\n"))
-        XCTAssertTrue(file.contains("foreground = #0D0D0D\n"))
+        XCTAssertTrue(file.contains("foreground = #1F1F1F\n"))
         XCTAssertTrue(file.contains("palette = 0=#24292F\n"))
         XCTAssertTrue(file.contains("palette = 15=#8C959F\n"))
         XCTAssertEqual(file.components(separatedBy: "palette = ").count - 1, 16)

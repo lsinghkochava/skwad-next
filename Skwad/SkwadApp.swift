@@ -24,8 +24,6 @@ struct SkwadApp: App {
     @State private var toggleSidebar = false
     @State private var toggleFileFinder = false
     @State private var forkPrefill: AgentPrefill?
-    @State private var showDetachConfirmation = false
-    @State private var suppressDetachWarning = false
     @State private var showAddDirSheet = false
 
     private var settings: AppSettings { AppSettings.shared }
@@ -81,15 +79,13 @@ struct SkwadApp: App {
 
     var body: some Scene {
         WindowGroup {
-            DetachedWindowBridge(agentManager: agentManager) {
-                ContentView(
-                    showNewAgentSheet: $showNewAgentSheet,
-                    toggleGitPanel: $toggleGitPanel,
-                    toggleSidebar: $toggleSidebar,
-                    toggleFileFinder: $toggleFileFinder,
-                    forkPrefill: $forkPrefill
-                )
-            }
+            ContentView(
+                showNewAgentSheet: $showNewAgentSheet,
+                toggleGitPanel: $toggleGitPanel,
+                toggleSidebar: $toggleSidebar,
+                toggleFileFinder: $toggleFileFinder,
+                forkPrefill: $forkPrefill
+            )
                 .environment(agentManager)
                 .alert("Folder Not Found", isPresented: $showAlert) {
                     Button("OK", role: .cancel) {}
@@ -125,22 +121,6 @@ struct SkwadApp: App {
                     if let agent = activeClaudeAgent {
                         AddDirSheet(agent: agent)
                             .environment(agentManager)
-                    }
-                }
-                .sheet(isPresented: $showDetachConfirmation) {
-                    if let workspace = agentManager.currentWorkspace {
-                        DetachConfirmationSheet(
-                            workspaceName: workspace.name,
-                            suppressWarning: $suppressDetachWarning
-                        ) {
-                            if suppressDetachWarning {
-                                settings.suppressDetachWarning = true
-                            }
-                            agentManager.detachWorkspace(workspace)
-                            showDetachConfirmation = false
-                        } onCancel: {
-                            showDetachConfirmation = false
-                        }
                     }
                 }
                 .onAppear {
@@ -320,12 +300,6 @@ struct SkwadApp: App {
                 .keyboardShortcut("b", modifiers: [.command, .option])
                 .disabled(isAnyDashboardVisible)
 
-                Button("Detach Workspace") {
-                    detachCurrentWorkspace()
-                }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
-                .disabled(agentManager.currentWorkspace == nil)
-
                 Button("Cycle Workspace") {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         agentManager.cycleWorkspace()
@@ -349,16 +323,13 @@ struct SkwadApp: App {
 
                 Button("Command Center") {
                     withAnimation(.easeInOut(duration: 0.25)) {
-                        agentManager.showGlobalDashboard.toggle()
-                        if agentManager.showGlobalDashboard {
-                            agentManager.showDashboard = false
-                        }
+                        agentManager.toggleGlobalDashboard()
                     }
                 }
                 .keyboardShortcut("0", modifiers: .command)
 
                 // Cmd+1-9 to switch attached workspaces
-                ForEach(Array(agentManager.attachedWorkspaces.enumerated().prefix(9)), id: \.element.id) { index, workspace in
+                ForEach(Array(agentManager.workspaces.enumerated().prefix(9)), id: \.element.id) { index, workspace in
                     Button(workspace.name) {
                         withAnimation(.easeInOut(duration: 0.25)) {
                             agentManager.showGlobalDashboard = false
@@ -372,16 +343,6 @@ struct SkwadApp: App {
                 Divider()
             }
         }
-
-        // Detached workspace windows — one per workspace
-        WindowGroup("Workspace", id: "detached-workspace", for: UUID.self) { $workspaceId in
-            if let workspaceId {
-                DetachedWorkspaceView(workspaceId: workspaceId)
-                    .environment(agentManager)
-            }
-        }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1000, height: 700)
 
         Settings {
             SettingsView()
@@ -421,45 +382,11 @@ struct SkwadApp: App {
         agentManager.createShellCompanion(for: agent)
     }
 
-    private func detachCurrentWorkspace() {
-        guard let workspace = agentManager.currentWorkspace else { return }
-        if agentManager.detachNeedsConfirmation(workspace) {
-            suppressDetachWarning = settings.suppressDetachWarning
-            showDetachConfirmation = true
-        } else {
-            agentManager.detachWorkspace(workspace)
-        }
-    }
-
     private func openActiveAgentInDefaultApp() {
         guard let agent = agentManager.agents.first(where: { $0.id == agentManager.activeAgentId }) else {
             return
         }
         OpenWithProvider.open(agent.folder, withAppId: settings.defaultOpenWithApp)
-    }
-}
-
-// MARK: - Detached Window Bridge
-
-/// Bridges SwiftUI's openWindow environment action to AgentManager
-/// and restores detached workspace windows on launch.
-private struct DetachedWindowBridge<Content: View>: View {
-    let agentManager: AgentManager
-    @Environment(\.openWindow) private var openWindow
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        content()
-            .onAppear {
-                agentManager.openDetachedWindow = { workspaceId in
-                    openWindow(id: "detached-workspace", value: workspaceId)
-                }
-
-                // Restore detached windows on launch
-                for workspace in agentManager.detachedWorkspaces {
-                    openWindow(id: "detached-workspace", value: workspace.id)
-                }
-            }
     }
 }
 
