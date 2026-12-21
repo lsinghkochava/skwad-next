@@ -178,27 +178,7 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertNotEqual(workspace.id, UUID(uuidString: "00000000-0000-0000-0000-000000000000"))
     }
 
-    // MARK: - Detached State
-
-    func testDefaultIsNotDetached() {
-        let workspace = Workspace(name: "Test")
-        XCTAssertFalse(workspace.isDetachedFromMain)
-    }
-
-    func testIsDetachedFromMainSetterWorks() {
-        var workspace = Workspace(name: "Test")
-        workspace.isDetachedFromMain = true
-        XCTAssertTrue(workspace.isDetachedFromMain)
-    }
-
-    func testIsDetachedFromMainClearWorks() {
-        var workspace = Workspace(name: "Test", isDetached: true)
-        workspace.isDetachedFromMain = false
-        XCTAssertFalse(workspace.isDetachedFromMain)
-    }
-
-    func testDecodingOldWorkspaceWithoutIsDetachedDefaultsToFalse() throws {
-        // JSON without isDetached field (simulates old persisted data)
+    func testWorkspacesSavedWhileDetachedStillLoad() throws {
         let json = """
         {
             "id": "12345678-1234-1234-1234-123456789ABC",
@@ -208,18 +188,11 @@ final class WorkspaceTests: XCTestCase {
             "layoutMode": "single",
             "activeAgentIds": [],
             "focusedPaneIndex": 0,
-            "splitRatio": 0.5
+            "splitRatio": 0.5,
+            "isDetached": true
         }
         """
-        let data = json.data(using: .utf8)!
-        let workspace = try JSONDecoder().decode(Workspace.self, from: data)
-        XCTAssertFalse(workspace.isDetachedFromMain)
-    }
-
-    func testEncodingDecodingPreservesDetachedState() throws {
-        let workspace = Workspace(name: "Detached", isDetached: true)
-        let data = try JSONEncoder().encode(workspace)
-        let decoded = try JSONDecoder().decode(Workspace.self, from: data)
-        XCTAssertTrue(decoded.isDetachedFromMain)
+        let workspace = try JSONDecoder().decode(Workspace.self, from: Data(json.utf8))
+        XCTAssertEqual(workspace.name, "Legacy")
     }
 }

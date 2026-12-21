@@ -6,6 +6,7 @@ extension Notification.Name {
 
 struct WorkspaceBarView: View {
     @Environment(AgentManager.self) var agentManager
+    /// showGlobalDashboard lives in AppStorage, which Observation does not track through AgentManager; this keeps the rail selection in sync.
     @ObservedObject private var settings = AppSettings.shared
     @Binding var sidebarVisible: Bool
 
@@ -15,8 +16,6 @@ struct WorkspaceBarView: View {
     @State private var workspaceToEdit: Workspace?
     @State private var workspaceToRestart: Workspace?
     @State private var workspaceToClose: Workspace?
-    @State private var workspaceToDetach: Workspace?
-    @State private var suppressDetachWarning = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,10 +26,7 @@ struct WorkspaceBarView: View {
                 // Global dashboard button
                 Button {
                     withAnimation(.easeInOut(duration: 0.25)) {
-                        agentManager.showGlobalDashboard.toggle()
-                        if agentManager.showGlobalDashboard {
-                            agentManager.showDashboard = false
-                        }
+                        agentManager.toggleGlobalDashboard()
                     }
                 } label: {
                     Image(systemName: "square.grid.2x2")
@@ -51,7 +47,7 @@ struct WorkspaceBarView: View {
                 .help("Global Dashboard")
 
                 // Workspace list
-                ForEach(agentManager.attachedWorkspaces) { workspace in
+                ForEach(agentManager.workspaces) { workspace in
                     WorkspaceAvatarView(
                         workspace: workspace,
                         isSelected: !agentManager.showGlobalDashboard && workspace.id == agentManager.currentWorkspaceId,
@@ -59,6 +55,7 @@ struct WorkspaceBarView: View {
                     )
                     .onTapGesture {
                         agentManager.showGlobalDashboard = false
+                        agentManager.quests.activeQuestId = nil
                         agentManager.switchToWorkspace(workspace.id)
                     }
                     .contextMenu {
@@ -74,19 +71,6 @@ struct WorkspaceBarView: View {
                             Label("Restart Workspace", systemImage: "arrow.clockwise")
                         }
                         .disabled(workspace.agentIds.isEmpty)
-
-                        Divider()
-
-                        Button {
-                            if agentManager.detachNeedsConfirmation(workspace) {
-                                suppressDetachWarning = settings.suppressDetachWarning
-                                workspaceToDetach = workspace
-                            } else {
-                                agentManager.detachWorkspace(workspace)
-                            }
-                        } label: {
-                            Label("Detach to Window", systemImage: "macwindow.on.rectangle")
-                        }
 
                         Divider()
 
@@ -194,21 +178,6 @@ struct WorkspaceBarView: View {
                 }
             }
         }
-        .sheet(item: $workspaceToDetach) { workspace in
-            DetachConfirmationSheet(
-                workspaceName: workspace.name,
-                suppressWarning: $suppressDetachWarning
-            ) {
-                // On confirm
-                if suppressDetachWarning {
-                    settings.suppressDetachWarning = true
-                }
-                agentManager.detachWorkspace(workspace)
-                workspaceToDetach = nil
-            } onCancel: {
-                workspaceToDetach = nil
-            }
-        }
     }
 
     private func restartWorkspace(_ workspace: Workspace) {
@@ -233,7 +202,7 @@ struct CreateMenu: View {
         Menu {
             Button("New Agent…", systemImage: "person.badge.plus", action: onNewAgent)
             Button("New Quest…", systemImage: "flag.checkered", action: onNewQuest)
-                .disabled(agentManager.attachedWorkspaces.isEmpty)
+                .disabled(agentManager.workspaces.isEmpty)
             Button("New Workspace…", systemImage: "square.stack", action: onNewWorkspace)
             if !settings.benchAgents.isEmpty {
                 Divider()
@@ -323,55 +292,6 @@ struct WorkspaceAvatarView: View {
         }
         .frame(width: Self.size + 4, height: Self.size + 4)
         .help(workspace.name)
-    }
-}
-
-// MARK: - Detach Confirmation Sheet
-
-struct DetachConfirmationSheet: View {
-    let workspaceName: String
-    @Binding var suppressWarning: Bool
-    let onConfirm: () -> Void
-    let onCancel: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "macwindow.on.rectangle")
-                .font(.system(size: 32))
-                .foregroundColor(Theme.primary)
-
-            Text("Detach Workspace?")
-                .font(.headline)
-
-            Text("All agents in \"\(workspaceName)\" will be restarted.")
-                .font(.body)
-                .foregroundColor(Theme.secondaryText)
-                .multilineTextAlignment(.center)
-
-            Toggle("Don't ask again", isOn: $suppressWarning)
-                .font(.callout)
-                .padding(.top, 4)
-
-            HStack {
-                Button("Cancel") {
-                    dismiss()
-                    onCancel()
-                }
-                .keyboardShortcut(.escape, modifiers: [])
-
-                Spacer()
-
-                Button("Detach") {
-                    dismiss()
-                    onConfirm()
-                }
-                .keyboardShortcut(.return, modifiers: [])
-                .buttonStyle(.borderedProminent)
-            }
-        }
-        .padding()
-        .frame(width: 320)
     }
 }
 

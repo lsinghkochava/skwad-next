@@ -91,7 +91,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                   let window = notification.object as? NSWindow,
                   window.canBecomeMain else { return }
 
-            // Only hijack the first main window (not detached workspace windows)
+            // Only hijack the first main window
             if self.mainWindow == nil {
                 self.mainWindow = window
                 Self.moveOnScreenIfNeeded(window)
@@ -141,9 +141,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func closeCurrentAgent() {
         DispatchQueue.main.async { [weak self] in
             guard let manager = self?.agentManager else { return }
-            // Use the key window to determine which agent to close
-            // (supports both main window and detached workspace windows)
-            guard let agent = manager.focusedAgent(for: NSApp.keyWindow) else { return }
+            guard let id = manager.activeAgentId, let agent = manager.agents.first(where: { $0.id == id }) else { return }
             manager.removeAgent(agent)
         }
     }

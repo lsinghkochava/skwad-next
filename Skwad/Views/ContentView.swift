@@ -54,7 +54,7 @@ struct ContentView: View {
   }
 
   private var shouldShowEmptyState: Bool {
-    !isAnyDashboardVisible && (agentManager.attachedWorkspaces.isEmpty || agentManager.currentWorkspaceAgents.isEmpty)
+    !isAnyDashboardVisible && (agentManager.workspaces.isEmpty || agentManager.currentWorkspaceAgents.isEmpty)
   }
 
   private var shouldShowLayoutToggle: Bool {
@@ -67,7 +67,7 @@ struct ContentView: View {
 
   var body: some View {
     mainContent
-    .background(GlassBackdrop())
+    .background(GlassBackdrop(glowCenterX: sidebarGlowCenterX))
     .frame(minWidth: 900, minHeight: 600)
     .ignoresSafeArea()
     .animation(.easeInOut(duration: 0.25), value: agentManager.currentWorkspaceAgents.count)
@@ -217,9 +217,15 @@ struct ContentView: View {
     }
   }
 
+  private var sidebarGlowCenterX: CGFloat? {
+    guard !agentManager.currentWorkspaceAgents.isEmpty && sidebarVisible else { return nil }
+    let railWidth: CGFloat = agentManager.workspaces.isEmpty ? 0 : 56
+    return railWidth + sidebarWidth / 2
+  }
+
   @ViewBuilder
   private var workspaceBar: some View {
-    if !agentManager.attachedWorkspaces.isEmpty {
+    if !agentManager.workspaces.isEmpty {
       WorkspaceBarView(sidebarVisible: $sidebarVisible)
         .transition(.move(edge: .leading).combined(with: .opacity))
     }
@@ -258,15 +264,9 @@ struct ContentView: View {
     }
   }
 
-  /// Agents that belong to attached (non-detached) workspaces
-  private var attachedAgents: [Agent] {
-    let detachedAgentIds = Set(agentManager.detachedWorkspaces.flatMap(\.agentIds))
-    return agentManager.agents.filter { !detachedAgentIds.contains($0.id) }
-  }
-
   @ViewBuilder
   private func terminalViews(in geo: GeometryProxy) -> some View {
-    ForEach(attachedAgents) { agent in
+    ForEach(agentManager.agents) { agent in
       terminalView(for: agent, in: geo)
     }
   }
@@ -332,7 +332,13 @@ struct ContentView: View {
   }
 
   private var emptyStateView: some View {
-    IntroView(showNewAgentSheet: $showNewAgentSheet)
+    Group {
+      if agentManager.workspaces.isEmpty {
+        IntroView(showNewAgentSheet: $showNewAgentSheet)
+      } else {
+        EmptyWorkspaceView(showNewAgentSheet: $showNewAgentSheet)
+      }
+    }
   }
 
   private var layoutToggleOverlay: some View {

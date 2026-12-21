@@ -109,9 +109,9 @@ struct AgentContextMenu<Content: View>: View {
             if visibility.showMoveToWorkspace {
                 // Move to Workspace submenu (exclude the workspace the agent belongs to)
                 let agentWorkspaceId = agentManager.workspaces.first(where: { $0.agentIds.contains(agent.id) })?.id
-                if let agentWorkspaceId, agentManager.attachedWorkspaces.count > 1 {
+                if let agentWorkspaceId, agentManager.workspaces.count > 1 {
                     Menu {
-                        ForEach(agentManager.attachedWorkspaces.filter { $0.id != agentWorkspaceId }) { workspace in
+                        ForEach(agentManager.workspaces.filter { $0.id != agentWorkspaceId }) { workspace in
                             Button {
                                 agentManager.moveAgentToWorkspace(agent, to: workspace.id)
                             } label: {

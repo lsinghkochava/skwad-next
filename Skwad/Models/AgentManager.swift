@@ -35,11 +35,6 @@ final class AgentManager {
 
     let quests = QuestOrchestrator(host: nil)
 
-    /// Callback to open a detached workspace window (set by SkwadApp)
-    var openDetachedWindow: ((UUID) -> Void)?
-
-    /// Maps NSWindow to workspace ID for detached windows (for Cmd+W routing)
-    var detachedWindowMap: [ObjectIdentifier: UUID] = [:]
 
     // Global dashboard state (persisted via AppSettings)
     var showGlobalDashboard: Bool {
@@ -93,40 +88,6 @@ final class AgentManager {
             }
         }
         quests.recoverAfterLaunch()
-    }
-
-    // MARK: - Window → Agent Mapping
-
-    /// Returns the focused agent for a given window.
-    /// For the main window, uses currentWorkspace. For detached windows, uses the mapped workspace.
-    func focusedAgent(for window: NSWindow?) -> Agent? {
-        guard let window else { return nil }
-        let windowId = ObjectIdentifier(window)
-        if let workspaceId = detachedWindowMap[windowId],
-           let workspace = workspaces.first(where: { $0.id == workspaceId }) {
-            let focusedIndex = workspace.focusedPaneIndex
-            guard focusedIndex < workspace.activeAgentIds.count else {
-                guard let firstId = workspace.activeAgentIds.first else { return nil }
-                return agents.first { $0.id == firstId }
-            }
-            let agentId = workspace.activeAgentIds[focusedIndex]
-            return agents.first { $0.id == agentId }
-        }
-        // Default: main window — use activeAgentId
-        guard let id = activeAgentId else { return nil }
-        return agents.first { $0.id == id }
-    }
-
-    // MARK: - Attached / Detached Workspaces
-
-    /// Workspaces visible in the main window (excludes detached)
-    var attachedWorkspaces: [Workspace] {
-        workspaces.filter { !$0.isDetachedFromMain }
-    }
-
-    /// Workspaces detached to their own windows
-    var detachedWorkspaces: [Workspace] {
-        workspaces.filter { $0.isDetachedFromMain }
     }
 
     // MARK: - Current Workspace
@@ -247,8 +208,16 @@ final class AgentManager {
         switchToWorkspace(workspaces[index].id)
     }
 
+    /// An open quest covers every dashboard, so opening the Command Center has to close it first.
+    func toggleGlobalDashboard() {
+        let show = !showGlobalDashboard || quests.activeQuestId != nil
+        quests.activeQuestId = nil
+        showGlobalDashboard = show
+        if show { showDashboard = false }
+    }
+
     func cycleWorkspace() {
-        let attached = attachedWorkspaces
+        let attached = workspaces
         if showGlobalDashboard {
             // Command Center → first attached workspace
             showGlobalDashboard = false
@@ -287,66 +256,6 @@ final class AgentManager {
         if statuses.contains(.input) { return .input }
         if statuses.contains(.running) { return .running }
         return nil
-    }
-
-    // MARK: - Detach / Reattach
-
-    /// Whether detach needs confirmation (agents will be restarted)
-    func detachNeedsConfirmation(_ workspace: Workspace) -> Bool {
-        !settings.suppressDetachWarning && !workspace.agentIds.isEmpty
-    }
-
-    /// Detach a workspace to its own window — restarts all agents
-    func detachWorkspace(_ workspace: Workspace) {
-        guard let index = workspaces.firstIndex(where: { $0.id == workspace.id }) else { return }
-        workspaces[index].isDetachedFromMain = true
-
-        // Restart all agents in the workspace (terminal recreation)
-        for agentId in workspace.agentIds {
-            if let agentIndex = agents.firstIndex(where: { $0.id == agentId }) {
-                removeController(for: agentId)
-                unregisterTerminal(for: agentId)
-                agents[agentIndex].restartToken = UUID()
-                agents[agentIndex].state = .idle
-                agents[agentIndex].isRegistered = false
-                agents[agentIndex].terminalTitle = ""
-            }
-        }
-
-        // Switch main window to next attached workspace
-        if currentWorkspaceId == workspace.id {
-            currentWorkspaceId = attachedWorkspaces.first?.id
-            settings.currentWorkspaceId = currentWorkspaceId
-        }
-
-        saveWorkspaces()
-
-        // Open the detached window
-        openDetachedWindow?(workspace.id)
-    }
-
-    /// Reattach a detached workspace back to the main window — restarts all agents
-    func reattachWorkspace(_ workspace: Workspace) {
-        guard let index = workspaces.firstIndex(where: { $0.id == workspace.id }) else { return }
-        workspaces[index].isDetachedFromMain = false
-
-        // Restart all agents in the workspace (terminal recreation)
-        for agentId in workspace.agentIds {
-            if let agentIndex = agents.firstIndex(where: { $0.id == agentId }) {
-                removeController(for: agentId)
-                unregisterTerminal(for: agentId)
-                agents[agentIndex].restartToken = UUID()
-                agents[agentIndex].state = .idle
-                agents[agentIndex].isRegistered = false
-                agents[agentIndex].terminalTitle = ""
-            }
-        }
-
-        // Switch main window to the reattached workspace
-        currentWorkspaceId = workspace.id
-        settings.currentWorkspaceId = workspace.id
-
-        saveWorkspaces()
     }
 
     private func saveWorkspaces() {
@@ -1267,6 +1176,11 @@ extension AgentManager: QuestAgentHost {
 
     func hasAgent(_ agentId: UUID) -> Bool {
         agents.contains { $0.id == agentId }
+    }
+
+    func closeAgent(_ agentId: UUID) {
+        guard let agent = agents.first(where: { $0.id == agentId }) else { return }
+        removeAgent(agent)
     }
 
     func notify(title: String, body: String, agentId: UUID) {
