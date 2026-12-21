@@ -7,11 +7,10 @@ protocol QuestGit {
     /// Commits on the worktree's branch since `base`, newest first.
     func commits(in path: String, since base: String) -> [String]
     func head(in path: String) -> String?
-    /// The branch the repository's primary checkout is on; quest branches merge into it.
     func currentBranch(in path: String) -> String?
-    func hasUncommittedChanges(in path: String) -> Bool
-    /// Merges `branch` into `base` in the checkout at `path`, which must have `base` checked out; a conflicted merge is aborted.
-    func merge(branch: String, into path: String, base: String) throws
+    func diff(in path: String, since base: String) -> [FileDiff]
+    /// Pushes the branch to origin and opens a pull request against `base` (or finds the one already open); returns its URL.
+    func pushAndOpenPullRequest(in path: String, branch: String, base: String, title: String, body: String) throws -> String
 }
 
 struct WorktreeBase: Equatable {
@@ -20,15 +19,15 @@ struct WorktreeBase: Equatable {
 }
 
 enum QuestGitError: LocalizedError, Equatable {
-    case uncommittedChanges(String)
-    case conflicts(base: String)
-    case wrongBranch(expected: String, actual: String?)
+    case pushFailed(String)
+    case pullRequestFailed(String)
+    case ghMissing
 
     var errorDescription: String? {
         switch self {
-        case .uncommittedChanges(let path): return "\(URL(fileURLWithPath: path).lastPathComponent) has uncommitted changes. Commit or stash them, then merge again."
-        case .conflicts(let base): return "Merging into \(base) conflicts. The repository's worker was asked to resolve it; merge again when it is done."
-        case .wrongBranch(let expected, let actual): return "The quest merges into \(expected), but the main checkout is on \(actual ?? "a detached HEAD"). Check out \(expected) there, then merge again."
+        case .pushFailed(let message): return "Push failed: \(message)"
+        case .pullRequestFailed(let message): return "Opening the pull request failed: \(message)"
+        case .ghMissing: return "The GitHub CLI (gh) is not installed."
         }
     }
 }
@@ -78,19 +77,42 @@ struct LiveQuestGit: QuestGit {
         return branch == "HEAD" ? nil : branch
     }
 
-    func hasUncommittedChanges(in path: String) -> Bool {
-        guard case .success(let output) = cli.run(["status", "--porcelain", "--untracked-files=no"], in: path) else { return true }
-        return !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    func diff(in path: String, since base: String) -> [FileDiff] {
+        guard case .success(let output) = cli.run(["diff", "--no-color", base, "HEAD"], in: path) else { return [] }
+        return GitOutputParser.parseDiff(output)
     }
 
-    func merge(branch: String, into path: String, base: String) throws {
-        let current = currentBranch(in: path)
-        guard current == base else { throw QuestGitError.wrongBranch(expected: base, actual: current) }
-        guard !hasUncommittedChanges(in: path) else { throw QuestGitError.uncommittedChanges(path) }
-        if case .failure = cli.run(["merge", "--no-ff", "--no-edit", branch], in: path) {
-            _ = cli.run(["merge", "--abort"], in: path)
-            throw QuestGitError.conflicts(base: currentBranch(in: path) ?? "the base branch")
+    func pushAndOpenPullRequest(in path: String, branch: String, base: String, title: String, body: String) throws -> String {
+        if case .failure(let error) = cli.run(["push", "-u", "origin", "\(branch):refs/heads/\(branch)"], in: path) {
+            throw QuestGitError.pushFailed(error.localizedDescription)
         }
+        guard let gh = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"].first(where: FileManager.default.isExecutableFile) else {
+            throw QuestGitError.ghMissing
+        }
+        let created = Self.run(gh, ["pr", "create", "--base", base, "--head", branch, "--title", title, "--body", body], in: path)
+        if created.status == 0, let url = created.output.split(separator: "\n").last(where: { $0.hasPrefix("https://") }) {
+            return String(url)
+        }
+        // A retry after a successful create would fail with "already exists"; reuse the open one.
+        let existing = Self.run(gh, ["pr", "view", branch, "--json", "url", "--jq", ".url"], in: path)
+        if existing.status == 0, existing.output.hasPrefix("https://") { return existing.output }
+        throw QuestGitError.pullRequestFailed(created.error.isEmpty ? created.output : created.error)
+    }
+
+    private static func run(_ executable: String, _ arguments: [String], in path: String) -> (status: Int32, output: String, error: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        process.currentDirectoryURL = URL(fileURLWithPath: path)
+        let out = Pipe(), err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+        do { try process.run() } catch { return (-1, "", error.localizedDescription) }
+        let output = out.fileHandleForReading.readDataToEndOfFile()
+        let error = err.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        let trim = { (data: Data) in String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
+        return (process.terminationStatus, trim(output), trim(error))
     }
 }
 

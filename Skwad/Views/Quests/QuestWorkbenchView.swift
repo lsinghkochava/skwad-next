@@ -8,9 +8,11 @@ struct QuestWorkbenchView: View {
     @State private var viewedStage: QuestStage?
     @State private var feedback = ""
     @State private var errorMessage: String?
+    @State private var reviewingRepository: String?
 
     private var orchestrator: QuestOrchestrator { agentManager.quests }
-    private var shownStage: QuestStage { viewedStage ?? quest.stage }
+    private var preparingWorktrees: Bool { orchestrator.preparingWorktrees.contains(quest.id) }
+    private var shownStage: QuestStage { viewedStage ?? (preparingWorktrees ? .implementation : quest.stage) }
     private var currentRun: QuestRun? { quest.runs.last { $0.stage == quest.stage } }
 
     var body: some View {
@@ -25,6 +27,9 @@ struct QuestWorkbenchView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: quest.stage) { _, _ in viewedStage = nil }
+        .sheet(item: Binding(get: { reviewingRepository.map(RepositoryRef.init) }, set: { reviewingRepository = $0?.id })) { ref in
+            QuestCodeSheet(quest: quest, repositoryPath: ref.id)
+        }
     }
 
     private var questAgents: [Agent] {
@@ -141,6 +146,16 @@ struct QuestWorkbenchView: View {
 
     private var implementationStage: some View {
         VStack(spacing: 0) {
+            if preparingWorktrees {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Setting up worktrees…")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.secondaryText)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(quest.tickets.enumerated()), id: \.element.id) { index, ticket in
@@ -219,6 +234,7 @@ struct QuestWorkbenchView: View {
                 Text(errorMessage).font(.system(size: 12)).foregroundColor(Theme.error)
             }
             Spacer()
+            reviewCodeButton
             Button("Fix \(selected) selected") { orchestrator.fixSelectedFindings(quest.id) }
                 .disabled(selected == 0 || fixing)
             Button("Re-run review") { orchestrator.rerunReview(quest.id) }
@@ -237,22 +253,37 @@ struct QuestWorkbenchView: View {
         .padding(14)
     }
 
+    @ViewBuilder
+    private var reviewCodeButton: some View {
+        let repositories = quest.worktrees.map(\.repositoryPath)
+        if repositories.count == 1 {
+            Button("Review code") { reviewingRepository = repositories[0] }
+        } else if repositories.count > 1 {
+            Menu("Review code") {
+                ForEach(repositories, id: \.self) { path in
+                    Button(URL(fileURLWithPath: path).lastPathComponent) { reviewingRepository = path }
+                }
+            }
+            .fixedSize()
+        }
+    }
+
     private var shipStage: some View {
         VStack(alignment: .leading, spacing: 12) {
             if quest.completed {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.seal.fill").foregroundColor(Theme.success)
-                    Text("Quest complete. Every repository is merged.")
+                    Text("Quest complete. Every repository is shipped.")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(Theme.primaryText)
                 }
             } else {
-                Text("Merge each repository's quest branch into the branch its main checkout is on. Nothing is pushed.")
+                Text("For each repository, review the code, then push its quest branch and open a pull request, or leave the branch as it is.")
                     .font(.system(size: 13))
                     .foregroundColor(Theme.secondaryText)
             }
             ForEach(quest.deliveries, id: \.repositoryPath) { delivery in
-                DeliveryCard(quest: quest, delivery: delivery)
+                DeliveryCard(quest: quest, delivery: delivery) { reviewingRepository = delivery.repositoryPath }
             }
             if let errorMessage {
                 Text(errorMessage).font(.system(size: 12)).foregroundColor(Theme.error)
@@ -303,15 +334,17 @@ struct QuestWorkbenchView: View {
                 Button(ticketNoteCount > 0 ? "Request changes (\(ticketNoteCount) comments)" : "Request changes", action: sendFeedback)
                     .disabled(feedback.trimmingCharacters(in: .whitespaces).isEmpty && ticketNoteCount == 0)
                 Button("Approve and continue") {
-                    do {
-                        try orchestrator.approve(quest.id)
-                        errorMessage = nil
-                    } catch {
-                        errorMessage = error.localizedDescription
+                    errorMessage = nil
+                    Task {
+                        do {
+                            try await orchestrator.approveAndContinue(quest.id)
+                        } catch {
+                            errorMessage = error.localizedDescription
+                        }
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!quest.isReady(quest.stage))
+                .disabled(!quest.isReady(quest.stage) || preparingWorktrees)
             }
             if let errorMessage {
                 Text(errorMessage)
@@ -577,44 +610,146 @@ struct DeliveryCard: View {
     @Environment(AgentManager.self) private var agentManager
     let quest: Quest
     let delivery: QuestDelivery
+    let reviewCode: () -> Void
     @State private var error: String?
+    @State private var pushing = false
 
     var body: some View {
         let details = agentManager.quests.deliveryDetails(quest, repositoryPath: delivery.repositoryPath)
         let branch = quest.worktrees.first { $0.repositoryPath == delivery.repositoryPath }?.branch ?? ""
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Image(systemName: delivery.merged ? "checkmark.circle.fill" : "arrow.triangle.merge")
-                    .foregroundColor(delivery.merged ? Theme.success : Theme.primary)
+                Image(systemName: delivery.outcome == nil ? "shippingbox" : "checkmark.circle.fill")
+                    .foregroundColor(delivery.outcome == nil ? Theme.primary : Theme.success)
                 Text(URL(fileURLWithPath: delivery.repositoryPath).lastPathComponent)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(Theme.primaryText)
                 Text("\(branch) → \(details.base ?? "?") · \(details.commits) commit\(details.commits == 1 ? "" : "s")")
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundColor(Theme.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                 Spacer()
-                if delivery.merged {
-                    Text("Merged").font(.system(size: 12, weight: .medium)).foregroundColor(Theme.success)
-                } else {
-                    Button("Merge into \(details.base ?? "base")") {
-                        do {
-                            try agentManager.quests.mergeDelivery(quest.id, repositoryPath: delivery.repositoryPath)
-                            error = nil
-                        } catch {
-                            self.error = error.localizedDescription
-                        }
+                Button("Review code", action: reviewCode)
+                switch delivery.outcome {
+                case .pullRequest:
+                    if let link = delivery.pullRequestURL.flatMap(URL.init(string:)) {
+                        Link("Open pull request", destination: link)
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                case .leftAsIs:
+                    Text("Left as is").font(.system(size: 12, weight: .medium)).foregroundColor(Theme.secondaryText)
+                case nil:
+                    Button("Leave as is") { agentManager.quests.leaveAsIs(quest.id, repositoryPath: delivery.repositoryPath) }
+                        .disabled(pushing)
+                    Button {
+                        Task { await push() }
+                    } label: {
+                        if pushing { ProgressView().controlSize(.small) } else { Text("Push and open PR") }
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(details.base == nil)
+                    .disabled(pushing || details.base == nil || details.commits == 0)
                 }
             }
             if let error {
-                Text(error).font(.system(size: 12)).foregroundColor(Theme.error)
+                Text(error).font(.system(size: 12)).foregroundColor(Theme.error).textSelection(.enabled)
             }
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
+    }
+
+    private func push() async {
+        pushing = true
+        defer { pushing = false }
+        do {
+            try await agentManager.quests.openPullRequest(quest.id, repositoryPath: delivery.repositoryPath)
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+private struct RepositoryRef: Identifiable { let id: String }
+
+struct QuestCodeSheet: View {
+    @Environment(AgentManager.self) private var agentManager
+    @Environment(\.dismiss) private var dismiss
+    let quest: Quest
+    let repositoryPath: String
+    @State private var diffs: [FileDiff]?
+    @State private var selected: FileDiff.ID?
+
+    private var worktreePath: String? { quest.worktrees.first { $0.repositoryPath == repositoryPath }?.path }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Text(URL(fileURLWithPath: repositoryPath).lastPathComponent)
+                    .font(.system(size: 15, weight: .semibold))
+                if let diffs {
+                    Text("\(diffs.count) files · +\(diffs.reduce(0) { $0 + $1.additions }) −\(diffs.reduce(0) { $0 + $1.deletions })")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundColor(Theme.secondaryText)
+                }
+                Spacer()
+                if let worktreePath {
+                    Menu("Open in") {
+                        ForEach(availableOpenWithApps, id: \.id) { app in
+                            Button(app.name) { OpenWithProvider.open(worktreePath, with: app) }
+                        }
+                    }
+                    .fixedSize()
+                }
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(12)
+            Rectangle().fill(Theme.border).frame(height: 1)
+            content
+        }
+        .frame(minWidth: 960, minHeight: 620)
+        .task {
+            let loaded = await agentManager.quests.codeChanges(quest, repositoryPath: repositoryPath)
+            diffs = loaded
+            selected = loaded.first?.id
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let diffs {
+            if diffs.isEmpty {
+                Text("No committed changes on the quest branch yet.")
+                    .foregroundColor(Theme.secondaryText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                HSplitView {
+                    List(diffs, selection: $selected) { diff in
+                        HStack {
+                            Text(diff.path)
+                                .font(.system(size: 12, design: .monospaced))
+                                .lineLimit(1)
+                                .truncationMode(.head)
+                            Spacer()
+                            Text("+\(diff.additions)").foregroundColor(Theme.success)
+                            Text("−\(diff.deletions)").foregroundColor(Theme.error)
+                        }
+                        .font(.system(size: 11, design: .monospaced))
+                    }
+                    .frame(minWidth: 240, idealWidth: 300, maxWidth: 420)
+                    if let diff = diffs.first(where: { $0.id == selected }) {
+                        DiffView(diff: diff).frame(minWidth: 500)
+                    } else {
+                        Text("Select a file").foregroundColor(Theme.secondaryText).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
