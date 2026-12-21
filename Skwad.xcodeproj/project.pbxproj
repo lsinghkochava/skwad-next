@@ -126,6 +126,7 @@
 		GH000014 /* TerminalScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = GH100014 /* TerminalScrollView.swift */; };
 		LG000001 /* libghostty.a in Frameworks */ = {isa = PBXBuildFile; fileRef = LG100001 /* libghostty.a */; };
 		MD000002 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = MD000003 /* MarkdownUI */; };
+		HS000002 /* HighlightSwift in Frameworks */ = {isa = PBXBuildFile; productRef = HS000003 /* HighlightSwift */; };
 		SD000001 /* SplitDividerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SD100001 /* SplitDividerView.swift */; };
 		SF000001 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = SF100001 /* Metal.framework */; };
 		SF000002 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = SF100002 /* MetalKit.framework */; };
@@ -470,6 +471,7 @@
 				8D7622952F2C652D006B6280 /* HummingbirdCore in Frameworks */,
 				8D7622902F2C6506006B6280 /* MCP in Frameworks */,
 				MD000002 /* MarkdownUI in Frameworks */,
+				HS000002 /* HighlightSwift in Frameworks */,
 				8D8C02FA2F53F97B00A06866 /* BeautifulMermaid in Frameworks */,
 				LG000001 /* libghostty.a in Frameworks */,
 				SF000001 /* Metal.framework in Frameworks */,
@@ -1049,6 +1051,7 @@
 			name = Skwad;
 			packageProductDependencies = (
 				F8002001 /* SwiftTerm */,
+				HS000003 /* HighlightSwift */,
 				8D76228F2F2C6506006B6280 /* MCP */,
 				8D7622922F2C652D006B6280 /* Hummingbird */,
 				8D7622942F2C652D006B6280 /* HummingbirdCore */,
@@ -1118,6 +1121,7 @@
 				SP000001 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				TS800000 /* XCRemoteSwiftPackageReference "ViewInspector" */,
 				MD300001 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
+				HS000001 /* XCRemoteSwiftPackageReference "HighlightSwift" */,
 				8DBD63372F478DB40049E5DC /* XCRemoteSwiftPackageReference "aiproxyswift" */,
 				8D8C02F82F53F97B00A06866 /* XCRemoteSwiftPackageReference "beautiful-mermaid-swift" */,
 			);
@@ -1675,6 +1679,14 @@
 				minimumVersion = 1.2.0;
 			};
 		};
+		HS000001 /* XCRemoteSwiftPackageReference "HighlightSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/appstefan/HighlightSwift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.0;
+			};
+		};
 		MD300001 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/gonzalezreal/swift-markdown-ui";
@@ -1741,6 +1753,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F8002000 /* XCRemoteSwiftPackageReference "SwiftTerm" */;
 			productName = SwiftTerm;
+		};
+		HS000003 /* HighlightSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = HS000001 /* XCRemoteSwiftPackageReference "HighlightSwift" */;
+			productName = HighlightSwift;
 		};
 		MD000003 /* MarkdownUI */ = {
 			isa = XCSwiftPackageProductDependency;
