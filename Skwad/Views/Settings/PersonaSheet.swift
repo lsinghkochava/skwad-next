@@ -81,5 +81,6 @@ struct PersonaSheet: View {
             .padding(.vertical, 16)
         }
         .frame(width: 450, height: 360)
+        .themedSheet()
     }
 }

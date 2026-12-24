@@ -53,7 +53,7 @@ struct QuestCardView: View {
             .padding(.bottom, 14)
         }
         .frame(width: DashboardMetrics.cardWidth, height: DashboardMetrics.cardHeight, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).fill(Theme.surfaceLowest))
+        .background(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).fill(Theme.card))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(isHovered ? Theme.borderStrong : Theme.border, lineWidth: 1))
         .shadow(color: .black.opacity(isHovered ? 0.12 : 0.06), radius: isHovered ? 14 : 8, y: isHovered ? 6 : 3)
         .scaleEffect(isHovered ? 1.01 : 1.0)

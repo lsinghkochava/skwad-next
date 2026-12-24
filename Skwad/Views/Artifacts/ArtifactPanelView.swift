@@ -26,7 +26,7 @@ struct ArtifactPanelView: View {
     private var hasBoth: Bool { hasMarkdown && hasMermaid }
 
     private var backgroundColor: Color {
-        settings.effectiveBackgroundColor
+        Theme.solid
     }
 
     var body: some View {
@@ -159,7 +159,7 @@ struct ArtifactPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Theme.surfaceLow)
+        .background(Theme.track)
     }
 
     // MARK: - Section Divider
@@ -195,7 +195,7 @@ struct ArtifactPanelView: View {
 
     private var resizeHandle: some View {
         Rectangle()
-            .fill(Theme.surfaceBase)
+            .fill(Theme.selectionBackground)
             .frame(width: 6)
             .contentShape(Rectangle())
             .gesture(

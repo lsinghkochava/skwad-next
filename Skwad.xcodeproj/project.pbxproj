@@ -107,6 +107,7 @@
 		F8001011 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000A /* SettingsView.swift */; };
 		AT100001 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AT000001 /* AppTheme.swift */; };
 		AT100002 /* Palettes.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = AT000002 /* Palettes.generated.swift */; };
+		AT100003 /* ThemePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AT000003 /* ThemePicker.swift */; };
 		F8001012 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000B /* Theme.swift */; };
 		F8001013 /* AvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000C /* AvatarView.swift */; };
 		F8001014 /* GhosttyHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000D /* GhosttyHostView.swift */; };
@@ -338,6 +339,7 @@
 		F800000A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		AT000001 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		AT000002 /* Palettes.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palettes.generated.swift; sourceTree = "<group>"; };
+		AT000003 /* ThemePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePicker.swift; sourceTree = "<group>"; };
 		F800000B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		F800000C /* AvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarView.swift; sourceTree = "<group>"; };
 		F800000D /* GhosttyHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyHostView.swift; sourceTree = "<group>"; };
@@ -715,6 +717,7 @@
 				8DDBB0762F5E2F900000173C /* HeaderTitleView.swift */,
 				8D6B972D2F2E366000CE877E /* MCPCommandView.swift */,
 				CAB09CF01B6F4CD118B448A6 /* OpenWithAppPicker.swift */,
+				AT000003 /* ThemePicker.swift */,
 				8DC767472F566EB00027458D /* SplitButton.swift */,
 			);
 			path = Components;
@@ -1217,6 +1220,7 @@
 				8D7622B42F2C67CE006B6280 /* MCPSessionManager.swift in Sources */,
 				AT100001 /* AppTheme.swift in Sources */,
 				AT100002 /* Palettes.generated.swift in Sources */,
+				AT100003 /* ThemePicker.swift in Sources */,
 				F8001012 /* Theme.swift in Sources */,
 				8DCB8BDC2F5DE27800A090B9 /* AgentCardView.swift in Sources */,
 				1134B5E8E9BC4C38B8AC8D37 /* DashboardAgentGrid.swift in Sources */,

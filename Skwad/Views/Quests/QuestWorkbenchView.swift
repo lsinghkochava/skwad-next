@@ -22,7 +22,7 @@ struct QuestWorkbenchView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 12)
             content
-                .floatingCard()
+                .floatingCard(fill: Theme.solid)
                 .padding(EdgeInsets(top: 0, leading: 16, bottom: 16, trailing: 16))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -96,7 +96,7 @@ struct QuestWorkbenchView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: Theme.radiusMedium).fill(stage == shownStage ? Theme.surfaceLowest : Color.clear))
+                    .background(RoundedRectangle(cornerRadius: Theme.radiusMedium).fill(stage == shownStage ? Theme.selectionBackground : Color.clear))
                 }
                 .buttonStyle(.plain)
                 .disabled(!reached)
@@ -141,7 +141,6 @@ struct QuestWorkbenchView: View {
                 approvalBar
             }
         }
-        .background(Theme.surfaceLowest)
     }
 
     private var implementationStage: some View {
@@ -183,13 +182,12 @@ struct QuestWorkbenchView: View {
                             errorMessage = error.localizedDescription
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.themedProminent)
                     .disabled(!quest.isReady(.implementation))
                 }
                 .padding(14)
             }
         }
-        .background(Theme.surfaceLowest)
     }
 
     private var reviewStage: some View {
@@ -200,7 +198,7 @@ struct QuestWorkbenchView: View {
                         .foregroundColor(Theme.secondaryText)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    MarkdownWebView(markdown: quest.reviewSummary, backgroundColor: Theme.surfaceLowest, isDarkMode: colorScheme == .dark)
+                    MarkdownWebView(markdown: quest.reviewSummary, backgroundColor: Theme.solid, isDarkMode: colorScheme == .dark)
                 }
             }
             .frame(minHeight: 120, maxHeight: quest.findings.isEmpty ? .infinity : 220)
@@ -220,7 +218,6 @@ struct QuestWorkbenchView: View {
                 reviewBar
             }
         }
-        .background(Theme.surfaceLowest)
     }
 
     private var reviewBar: some View {
@@ -247,7 +244,7 @@ struct QuestWorkbenchView: View {
                     errorMessage = error.localizedDescription
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .disabled(!quest.isReady(.review))
         }
         .padding(14)
@@ -292,7 +289,6 @@ struct QuestWorkbenchView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.surfaceLowest)
     }
 
     private var ticketNumbers: [String: Int] {
@@ -306,14 +302,13 @@ struct QuestWorkbenchView: View {
                     .foregroundColor(Theme.secondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                MarkdownWebView(markdown: markdown, backgroundColor: Theme.surfaceLowest, isDarkMode: colorScheme == .dark)
+                MarkdownWebView(markdown: markdown, backgroundColor: Theme.solid, isDarkMode: colorScheme == .dark)
             }
             if shownStage == quest.stage {
                 Rectangle().fill(Theme.border).frame(height: 1)
                 approvalBar
             }
         }
-        .background(Theme.surfaceLowest)
     }
 
     private var approvalBar: some View {
@@ -343,7 +338,7 @@ struct QuestWorkbenchView: View {
                         }
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .disabled(!quest.isReady(quest.stage) || preparingWorktrees)
             }
             if let errorMessage {
@@ -423,7 +418,7 @@ struct TicketCard: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.track))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
     }
 }
@@ -473,7 +468,7 @@ struct ImplementationRow: View {
             actions
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.track))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
     }
 
@@ -600,7 +595,7 @@ struct FindingRow: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.track))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
         .opacity(finding.state == .skipped ? 0.6 : 1)
     }
@@ -647,7 +642,7 @@ struct DeliveryCard: View {
                     } label: {
                         if pushing { ProgressView().controlSize(.small) } else { Text("Push and open PR") }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.themedProminent)
                     .disabled(pushing || details.base == nil || details.commits == 0)
                 }
             }
@@ -656,7 +651,7 @@ struct DeliveryCard: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLow))
+        .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.track))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
     }
 
@@ -711,6 +706,7 @@ struct QuestCodeSheet: View {
             content
         }
         .frame(minWidth: 960, minHeight: 620)
+        .themedSheet()
         .task {
             let loaded = await agentManager.quests.codeChanges(quest, repositoryPath: repositoryPath)
             diffs = loaded

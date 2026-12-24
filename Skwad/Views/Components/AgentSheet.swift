@@ -221,6 +221,7 @@ struct AgentSheet: View {
             .formStyle(.grouped)
         }
         .frame(width: 480, height: sheetHeight)
+        .themedSheet()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
@@ -807,6 +808,7 @@ struct ImageCropperSheet: View {
         }
         .padding(30)
         .frame(width: 300, height: 350)
+        .themedSheet()
     }
 
     private func cropImage() -> NSImage {

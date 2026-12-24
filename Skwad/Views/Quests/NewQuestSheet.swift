@@ -86,12 +86,13 @@ struct NewQuestSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || selectedRepositories.isEmpty)
             }
         }
         .padding(24)
         .frame(width: 560, height: 640)
+        .themedSheet()
         .onAppear {
             if repositories.count == 1 { selectedRepositories = Set(repositories) }
         }

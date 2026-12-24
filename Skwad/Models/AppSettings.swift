@@ -111,74 +111,8 @@ struct BenchAgent: Codable, Identifiable {
     }
 }
 
-enum AppearanceMode: String, CaseIterable {
-    case auto = "auto"
-    case system = "system"
-    case light = "light"
-    case dark = "dark"
-
-    var displayName: String {
-        switch self {
-        case .auto: return "Auto"
-        case .system: return "System"
-        case .light: return "Light"
-        case .dark: return "Dark"
-        }
-    }
-
-    var footerDescription: String {
-        switch self {
-        case .auto: return "Follows the background in your Ghostty config, or macOS when it sets none."
-        case .system: return "Follows your macOS system appearance setting."
-        case .light: return "Always use light appearance."
-        case .dark: return "Always use dark appearance."
-        }
-    }
-}
-
 class AppSettings: ObservableObject {
     static let shared = AppSettings()
-
-    // Appearance
-    @AppStorage("appearanceMode") var appearanceMode: String = "light" {
-        didSet { applyAppearance() }
-    }
-
-    /// Auto and System flip relative to what is on screen now, landing on an explicit mode.
-    static func toggledAppearanceMode(from mode: String, currentlyDark: Bool) -> String {
-        switch AppearanceMode(rawValue: mode) {
-        case .light: return AppearanceMode.dark.rawValue
-        case .dark: return AppearanceMode.light.rawValue
-        default: return (currentlyDark ? AppearanceMode.light : AppearanceMode.dark).rawValue
-        }
-    }
-
-    func toggleAppearance() {
-        let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        appearanceMode = Self.toggledAppearanceMode(from: appearanceMode, currentlyDark: isDark)
-    }
-
-    /// Apply the current appearance mode to the app
-    func applyAppearance() {
-        // Skip in Xcode Previews - NSApp is not available
-        guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
-        
-        switch AppearanceMode(rawValue: appearanceMode) {
-        case .auto:
-            // Skwad's own terminal palettes follow the app, so only a user-chosen background can lead.
-            if let background = ghosttyBackgroundColor {
-                NSApp.appearance = NSAppearance(named: background.isLight ? .aqua : .darkAqua)
-            } else {
-                NSApp.appearance = nil
-            }
-        case .light:
-            NSApp.appearance = NSAppearance(named: .aqua)
-        case .dark:
-            NSApp.appearance = NSAppearance(named: .darkAqua)
-        case .system, .none:
-            NSApp.appearance = nil
-        }
-    }
 
     // General
     @AppStorage("restoreLayoutOnLaunch") var restoreLayoutOnLaunch: Bool = true
@@ -649,21 +583,12 @@ class AppSettings: ObservableObject {
         NSColor(terminalForegroundColor)
     }
 
-    var sidebarBackgroundColor: Color { Theme.shellSidebar }
-
-    var effectiveBackgroundColor: Color { Theme.shellMain }
-
-    /// The terminal's own background, which the appearance mode follows in auto.
+    /// The terminal's own background, for the preview in Settings.
     var terminalSurfaceColor: Color {
         if terminalEngine == "ghostty" {
-            return ghosttyBackgroundColor ?? defaultGhosttyBackground
+            return ghosttyBackgroundColor ?? Theme.solid
         }
         return terminalBackgroundColor
-    }
-
-    /// Default dark background for Ghostty mode
-    private var defaultGhosttyBackground: Color {
-        Color(hex: "#1C1C1C") ?? .black
     }
 
     /// Parse background color from user's Ghostty config

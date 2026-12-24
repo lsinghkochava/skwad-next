@@ -173,7 +173,6 @@ struct SidebarView: View {
         .padding(.bottom, 12)
         .frame(minWidth: 64)
         .ignoresSafeArea()
-        .background(settings.sidebarBackgroundColor)
         .sheet(isPresented: $showingNewAgentSheet) {
             AgentSheet()
         }
@@ -365,7 +364,7 @@ struct AgentRowView: View {
                     Circle()
                         .fill(agent.state.color)
                         .frame(width: 10, height: 10)
-                        .overlay(Circle().strokeBorder(Theme.surfaceLowest, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(Theme.solid, lineWidth: 2))
                         .offset(x: 2, y: 2)
                 }
             }

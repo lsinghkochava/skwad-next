@@ -75,6 +75,7 @@ struct CommitSheet: View {
             Spacer()
         }
         .frame(width: 450, height: 280)
+        .themedSheet()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {

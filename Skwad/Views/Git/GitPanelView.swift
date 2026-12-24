@@ -11,10 +11,6 @@ struct GitPanelView: View {
     @State private var panelWidth: CGFloat = 500
     @State private var showCommitSheet = false
 
-    private var backgroundColor: Color {
-        settings.effectiveBackgroundColor
-    }
-
     var body: some View {
         HStack(spacing: 0) {
             resizeHandle
@@ -30,7 +26,6 @@ struct GitPanelView: View {
             }
             .frame(width: panelWidth)
         }
-        .background(backgroundColor)
         .onAppear {
             let vm = GitPanelViewModel(folder: folder) { [weak agentManager] in
                 agentManager?.refreshGitStats(forFolder: folder)
@@ -75,7 +70,7 @@ struct GitPanelView: View {
 
     private var resizeHandle: some View {
         Rectangle()
-            .fill(Theme.surfaceBase)
+            .fill(Theme.selectionBackground)
             .frame(width: 6)
             .contentShape(Rectangle())
             .gesture(
@@ -143,7 +138,7 @@ struct GitPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Theme.surfaceLow)
+        .background(Theme.track)
     }
 
     // MARK: - States
@@ -257,7 +252,7 @@ struct GitPanelView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Theme.surfaceLow)
+        .background(Theme.track)
     }
 
     private func fileSection(
@@ -348,7 +343,7 @@ struct GitPanelView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Theme.surfaceLow)
+                    .background(Theme.track)
 
                     DiffView(diff: diff)
                 }
@@ -441,7 +436,7 @@ struct FileRowView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(isSelected ? Theme.primaryContainer : (isHovering ? Theme.surfaceBase : Color.clear))
+        .background(isSelected ? Theme.primaryContainer : (isHovering ? Theme.selectionBackground : Color.clear))
         .contentShape(Rectangle())
         .onTapGesture {
             onSelect()

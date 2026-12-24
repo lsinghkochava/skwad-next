@@ -152,7 +152,7 @@ struct AgentCardView: View {
 
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
-            .fill(Theme.surfaceLowest)
+            .fill(Theme.card)
     }
 
     private var cardBorder: Color {

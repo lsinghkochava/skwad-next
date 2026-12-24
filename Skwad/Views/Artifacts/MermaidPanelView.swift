@@ -89,7 +89,7 @@ struct MermaidPanelView: View {
     }
 
     private var backgroundColor: Color {
-        settings.effectiveBackgroundColor
+        Theme.solid
     }
 
     var body: some View {
@@ -106,7 +106,7 @@ struct MermaidPanelView: View {
         .background(backgroundColor)
         .onAppear { renderDiagram() }
         .onChange(of: source) { _, _ in renderDiagram() }
-        .onChange(of: colorScheme) { _, _ in renderDiagram() }
+        .onChange(of: ThemeStore.shared.palette) { _, _ in renderDiagram() }
         .onChange(of: settings.mermaidTheme) { _, _ in renderDiagram() }
         .onChange(of: settings.mermaidScale) { _, _ in renderDiagram() }
     }
@@ -207,7 +207,7 @@ struct MermaidPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, isCollapsible ? 8 : 12)
-        .background(Theme.surfaceLow)
+        .background(Theme.track)
     }
 
     // MARK: - Theme Picker
@@ -239,7 +239,7 @@ struct MermaidPanelView: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(option == selectedTheme ? Theme.surfaceBase : Color.clear)
+                            .background(option == selectedTheme ? Theme.selectionBackground : Color.clear)
                             .cornerRadius(4)
                             .contentShape(Rectangle())
                         }

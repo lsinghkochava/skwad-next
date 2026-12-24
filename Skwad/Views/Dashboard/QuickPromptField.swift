@@ -44,7 +44,7 @@ struct QuickPromptField: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background((isDisabled ? Theme.surfaceLow : Theme.surfaceBase))
+        .background((isDisabled ? Theme.hover : Theme.track))
         .cornerRadius(6)
         .opacity(isDisabled ? 0.5 : 1)
     }

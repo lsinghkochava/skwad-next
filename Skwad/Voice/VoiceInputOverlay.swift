@@ -63,7 +63,7 @@ struct VoiceInputOverlay: View {
                             onInsert(voiceManager.transcribedText)
                         }
                         .keyboardShortcut(.return, modifiers: [])
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                     }
                 }
             }

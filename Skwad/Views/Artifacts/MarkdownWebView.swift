@@ -32,16 +32,17 @@ struct MarkdownWebView: NSViewRepresentable {
     func updateNSView(_ webView: WKWebView, context: Context) {
         context.coordinator.onSelection = onSelection
         let markdownChanged = context.coordinator.lastMarkdown != markdown
-        let darkModeChanged = context.coordinator.lastDarkMode != isDarkMode
+        let colorsChanged = context.coordinator.lastDarkMode != isDarkMode || context.coordinator.lastBackground != backgroundColor
         let fontSizeChanged = context.coordinator.lastFontSize != fontSize
 
-        guard markdownChanged || darkModeChanged || fontSizeChanged else { return }
+        guard markdownChanged || colorsChanged || fontSizeChanged else { return }
 
         context.coordinator.lastMarkdown = markdown
         context.coordinator.lastDarkMode = isDarkMode
+        context.coordinator.lastBackground = backgroundColor
         context.coordinator.lastFontSize = fontSize
 
-        if darkModeChanged {
+        if colorsChanged {
             // Theme changed — full reload needed (CSS is different)
             loadHTML(in: webView)
         } else if fontSizeChanged {
@@ -163,6 +164,7 @@ struct MarkdownWebView: NSViewRepresentable {
         var lastMarkdown: String?
         var lastFontSize: Int?
         var lastDarkMode: Bool?
+        var lastBackground: Color?
 
         init(onSelection: @escaping (String, CGFloat) -> Void) {
             self.onSelection = onSelection
