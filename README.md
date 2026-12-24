@@ -6,10 +6,9 @@
 
 Meet your new, slightly revolutionary coding crew. Skwad is a macOS app that runs a whole team of AI coding agents—each in its own embedded terminal—and lets them coordinate work themselves so you can get real, parallel progress without tab chaos.
 
-![macOS](https://img.shields.io/badge/macOS-14.0+-blue)
+![macOS](https://img.shields.io/badge/macOS-26.0+-blue)
 ![Swift](https://img.shields.io/badge/Swift-5.9+-orange)
 ![License](https://img.shields.io/badge/License-AGPL--3.0-green)
-[![Downloads](https://img.shields.io/github/downloads/Kochava-Studios/skwad/total.svg?color=orange)](https://tooomm.github.io/github-release-stats/?username=Kochava-Studios&repository=skwad)
 
 ## Why Skwad
 
@@ -43,19 +42,31 @@ Comments on tickets go to the lead with your change request; comments on finding
 
 ## Requirements
 
-- macOS 14.0 (Sonoma) or later
+- macOS 26 or later
 - [Zig](https://ziglang.org/) (only if building libghostty from source)
 - An AI coding CLI (e.g., [Claude Code](https://github.com/anthropics/claude-code))
+
+## Install
+
+Grab `Skwad-<version>.zip` from the [latest release](https://github.com/lsinghkochava/skwad-next/releases/latest), unzip it and drag **Skwad.app** into Applications. It runs on Apple silicon and Intel Macs.
+
+Skwad isn't notarized, so macOS blocks the first launch. Clear that once:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Skwad.app
+```
+
+This is a modified version of [Kochava Studios' Skwad](https://github.com/Kochava-Studios/skwad). It uses the same app id, so it replaces the official app and keeps your workspaces and settings.
 
 ## Building
 
 ```bash
-git clone https://github.com/anthropics/skwad.git
-cd skwad
+git clone https://github.com/lsinghkochava/skwad-next.git
+cd skwad-next
 
 # Download prebuilt libghostty (recommended)
 mkdir -p Vendor/libghostty/lib
-gh release download libs-v1 -p 'libghostty.a' -D Vendor/libghostty/lib
+gh release download libs-v1 -R Kochava-Studios/skwad -p 'libghostty.a' -D Vendor/libghostty/lib
 
 # Or build from source (requires Zig 0.15+)
 brew install zig

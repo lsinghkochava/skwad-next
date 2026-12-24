@@ -27,7 +27,6 @@
 		8D334BC82F35104700FB0E95 /* AgentContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D334BC72F35104700FB0E95 /* AgentContextMenu.swift */; };
 		8D3747302F661DCC00BDD584 /* ThreeFingerDoubleTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D37472F2F661DCC00BDD584 /* ThreeFingerDoubleTap.swift */; };
 		8D3ED4ED2F344CB70023AA53 /* MenuBarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3ED4EC2F344CB70023AA53 /* MenuBarManager.swift */; };
-		8D3F44C72F30EB2000407F17 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = SP000002 /* Sparkle */; };
 		8D6B97222F2DC17900CE877E /* MCPMessageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D6B97212F2DC17900CE877E /* MCPMessageStore.swift */; };
 		8D6B97252F2DC47300CE877E /* AsyncDelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D6B97232F2DC47300CE877E /* AsyncDelay.swift */; };
 		8D6B97262F2DC47300CE877E /* TimingConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D6B97242F2DC47300CE877E /* TimingConstants.swift */; };
@@ -210,7 +209,6 @@
 		TS000047 /* GeminiHistoryProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100047 /* GeminiHistoryProviderTests.swift */; };
 		TS000048 /* CopilotHistoryProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100048 /* CopilotHistoryProviderTests.swift */; };
 		TS000049 /* TitleUtilsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TS100049 /* TitleUtilsTests.swift */; };
-		UP000001 /* UpdaterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = UP100001 /* UpdaterManager.swift */; };
 		UT000001 /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = UT100001 /* Clipboard.swift */; };
 		UT000002 /* TerminalTextCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = UT100002 /* TerminalTextCleaner.swift */; };
 		UT000003 /* WindowResizeObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = UT100003 /* WindowResizeObserver.swift */; };
@@ -446,7 +444,6 @@
 		TS100048 /* CopilotHistoryProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotHistoryProviderTests.swift; sourceTree = "<group>"; };
 		TS100049 /* TitleUtilsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleUtilsTests.swift; sourceTree = "<group>"; };
 		TS100100 /* SkwadTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SkwadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		UP100001 /* UpdaterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdaterManager.swift; sourceTree = "<group>"; };
 		UT100001 /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
 		UT100002 /* TerminalTextCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTextCleaner.swift; sourceTree = "<group>"; };
 		UT100003 /* WindowResizeObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowResizeObserver.swift; sourceTree = "<group>"; };
@@ -467,7 +464,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8D3F44C72F30EB2000407F17 /* Sparkle in Frameworks */,
 				8D76229A2F2C6536006B6280 /* Logging in Frameworks */,
 				8D7622932F2C652D006B6280 /* Hummingbird in Frameworks */,
 				8D7622982F2C6536006B6280 /* InMemoryLogging in Frameworks */,
@@ -616,7 +612,6 @@
 				F8000012 /* Models */,
 				AS200000 /* Resources */,
 				SR200000 /* Services */,
-				UP200000 /* Updater */,
 				UT200000 /* Utilities */,
 				VM200000 /* ViewModels */,
 				F8000013 /* Views */,
@@ -992,14 +987,6 @@
 			path = Mocks;
 			sourceTree = "<group>";
 		};
-		UP200000 /* Updater */ = {
-			isa = PBXGroup;
-			children = (
-				UP100001 /* UpdaterManager.swift */,
-			);
-			path = Updater;
-			sourceTree = "<group>";
-		};
 		UT200000 /* Utilities */ = {
 			isa = PBXGroup;
 			children = (
@@ -1063,7 +1050,6 @@
 				8D7622942F2C652D006B6280 /* HummingbirdCore */,
 				8D7622972F2C6536006B6280 /* InMemoryLogging */,
 				8D7622992F2C6536006B6280 /* Logging */,
-				SP000002 /* Sparkle */,
 				8DBD63382F478DB40049E5DC /* AIProxy */,
 				8D8C02F92F53F97B00A06866 /* BeautifulMermaid */,
 			);
@@ -1124,7 +1110,6 @@
 				8D76228E2F2C6506006B6280 /* XCRemoteSwiftPackageReference "swift-sdk" */,
 				8D7622912F2C652D006B6280 /* XCRemoteSwiftPackageReference "hummingbird" */,
 				8D7622962F2C6536006B6280 /* XCRemoteSwiftPackageReference "swift-log" */,
-				SP000001 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				TS800000 /* XCRemoteSwiftPackageReference "ViewInspector" */,
 				MD300001 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
 				HS000001 /* XCRemoteSwiftPackageReference "HighlightSwift" */,
@@ -1287,7 +1272,6 @@
 				MB000011 /* NewQuestSheet.swift in Sources */,
 				MB000010 /* QuestWorkbenchView.swift in Sources */,
 				MB000014 /* QuestCardView.swift in Sources */,
-				UP000001 /* UpdaterManager.swift in Sources */,
 				BN000004 /* BenchSectionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1515,7 +1499,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				DEVELOPMENT_TEAM = S3Y2KVL7H7;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1529,7 +1513,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.9.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kochava.skwad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1547,7 +1531,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				DEVELOPMENT_TEAM = S3Y2KVL7H7;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1561,7 +1545,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.9.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kochava.skwad;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1579,7 +1563,7 @@
 				DEVELOPMENT_TEAM = S3Y2KVL7H7;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.9.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kochava.skwad.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -1597,7 +1581,7 @@
 				DEVELOPMENT_TEAM = S3Y2KVL7H7;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.9.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kochava.skwad.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -1703,14 +1687,6 @@
 				minimumVersion = 2.4.0;
 			};
 		};
-		SP000001 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.6.0;
-			};
-		};
 		TS800000 /* XCRemoteSwiftPackageReference "ViewInspector" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/nalexn/ViewInspector.git";
@@ -1771,11 +1747,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = MD300001 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */;
 			productName = MarkdownUI;
-		};
-		SP000002 /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = SP000001 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
 		};
 		TS200001 /* ViewInspector */ = {
 			isa = XCSwiftPackageProductDependency;
