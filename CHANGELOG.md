@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-24
+
+### Added
+- Quests: take a feature from brief to pull request with a lead agent and per-repo workers, approving each stage
+- 25 themes for the window, cards and terminals, with a picker at the bottom left
+- Syntax highlighting in the diff view
+
+### Changed
+- New app icon
+- New layout: workspace rail, sidebar with an agents section, floating cards and a welcome screen
+- One create menu replaces the new agent buttons
+
+### Fixed
+- Window restored off-screen is moved back into view
+
+### Removed
+- Automatic updates, the Light/Dark appearance setting and detached workspace windows
+
+
 ## [1.9.0] - 2026-04-03
 
 ### Added

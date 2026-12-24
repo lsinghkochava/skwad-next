@@ -1,10 +1,7 @@
 import SwiftUI
-import Sparkle
 
 struct GeneralSettingsView: View {
   @ObservedObject private var settings = AppSettings.shared
-  private let updater = UpdaterManager.shared.updater
-  @State private var automaticallyChecksForUpdates: Bool = true
 
   var body: some View {
     Form {
@@ -28,22 +25,9 @@ struct GeneralSettingsView: View {
         Text("Show a macOS notification when an agent needs your attention (e.g. permission prompt).")
           .foregroundColor(Theme.secondaryText)
       }
-
-      Section {
-        Toggle("Automatically check for updates", isOn: $automaticallyChecksForUpdates)
-          .onChange(of: automaticallyChecksForUpdates) { _, newValue in
-            updater.automaticallyChecksForUpdates = newValue
-          }
-      } header: {
-        Text("Updates")
-      }
-
     }
     .formStyle(.grouped)
     .scrollDisabled(true)
     .padding()
-    .onAppear {
-      automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
-    }
   }
 }
