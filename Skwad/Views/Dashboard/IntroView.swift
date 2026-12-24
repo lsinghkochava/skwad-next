@@ -39,7 +39,7 @@ struct IntroView: View {
             .frame(maxWidth: .infinity)
         }
         .overlay(alignment: .bottomLeading) {
-            ThemeToggleButton().padding(.bottom, 14).padding(.leading, 12)
+            ThemePicker().padding(.bottom, 14).padding(.leading, 12)
         }
         .sheet(isPresented: $showNewQuestSheet) { NewQuestSheet() }
         .sheet(isPresented: $showNewWorkspaceSheet) { WorkspaceSheet() }
@@ -70,7 +70,7 @@ struct IntroView: View {
             MCPCommandView(
                 serverURL: settings.mcpServerURL,
                 fontSize: .body,
-                backgroundColor: Theme.surfaceLow,
+                backgroundColor: Theme.track,
                 iconSize: 14
             )
             .frame(maxWidth: 720)
@@ -103,12 +103,11 @@ private struct FeatureCard: View {
             Button(action: onAction) {
                 Text(action).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .controlSize(.large)
         }
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 230, alignment: .topLeading)
-        .background(Theme.surfaceLow.opacity(0.88))
         .floatingCard()
     }
 }
@@ -173,7 +172,7 @@ private struct StartTile: View {
             }
             .padding(14)
             .frame(width: 250, alignment: .leading)
-            .background(hovering ? Theme.surfaceBase : Theme.surfaceLow.opacity(0.88))
+            .background(hovering ? Theme.hover : Color.clear)
             .floatingCard()
             .contentShape(Rectangle())
         }

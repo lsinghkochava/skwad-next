@@ -67,7 +67,8 @@ struct ContentView: View {
 
   var body: some View {
     mainContent
-    .background(GlassBackdrop(glowCenterX: sidebarGlowCenterX))
+    .background(ThemeBackdrop())
+    .tint(Theme.primary)
     .frame(minWidth: 900, minHeight: 600)
     .ignoresSafeArea()
     .animation(.easeInOut(duration: 0.25), value: agentManager.currentWorkspaceAgents.count)
@@ -215,12 +216,6 @@ struct ContentView: View {
       gitPanel
       artifactPanel
     }
-  }
-
-  private var sidebarGlowCenterX: CGFloat? {
-    guard !agentManager.currentWorkspaceAgents.isEmpty && sidebarVisible else { return nil }
-    let railWidth: CGFloat = agentManager.workspaces.isEmpty ? 0 : 56
-    return railWidth + sidebarWidth / 2
   }
 
   @ViewBuilder
@@ -501,7 +496,7 @@ struct ContentView: View {
           agentManager.submitReturn(for: agent.id)
         }
       )
-      .floatingCard()
+      .floatingCard(fill: Theme.solid)
       .padding(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 8))
       .transition(.move(edge: .trailing))
     }
@@ -700,14 +695,14 @@ struct ContentView: View {
               }
               .font(.body)
               .keyboardShortcut(.return, modifiers: [])
-              .buttonStyle(.borderedProminent)
+              .buttonStyle(.themedProminent)
             }
           }
         }
       }
       .padding(24)
       .frame(width: 480)
-      .background(settings.effectiveBackgroundColor)
+      .background(Theme.surface)
       .cornerRadius(12)
       .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
     }
@@ -872,7 +867,7 @@ struct ContentView: View {
     } label: {
       Image(systemName: showGitPanel ? "xmark" : "arrow.triangle.branch")
         .font(.system(size: 14, weight: .medium))
-        .foregroundColor(.white)
+        .foregroundColor(Theme.onPrimary)
         .frame(width: 36, height: 36)
         .background(Theme.primary)
         .clipShape(Circle())

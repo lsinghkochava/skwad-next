@@ -101,6 +101,7 @@ struct WorkspaceSheet: View {
         }
         .padding(24)
         .frame(width: 320, height: 440)
+        .themedSheet()
     }
 
     private var previewInitials: String {

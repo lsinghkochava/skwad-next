@@ -144,8 +144,7 @@ struct SkwadApp: App {
                     // Setup menu bar if enabled
                     appDelegate.setupMenuBarIfNeeded()
 
-                    // Apply appearance mode
-                    AppSettings.shared.applyAppearance()
+                    ThemeStore.shared.refresh()
 
                     // Set agent manager reference in MCP service FIRST
                     Task {
@@ -430,11 +429,12 @@ struct BroadcastSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.return, modifiers: .command)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding()
         .frame(width: 400)
+        .themedSheet()
     }
 }

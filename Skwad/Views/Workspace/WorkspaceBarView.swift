@@ -35,7 +35,7 @@ struct WorkspaceBarView: View {
                         .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
                         .background(
                             RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                                .fill(Theme.surfaceLowest)
+                                .fill(Theme.card)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: Theme.radiusLarge)
@@ -114,11 +114,10 @@ struct WorkspaceBarView: View {
             .padding(.horizontal, 10)
         }
 
-            ThemeToggleButton()
+            ThemePicker()
                 .padding(.bottom, 14)
         }
         .frame(width: 56)
-        .background(Theme.shellSidebar)
         .sheet(isPresented: $showingNewWorkspaceSheet) {
             WorkspaceSheet()
         }
@@ -227,7 +226,7 @@ struct CreateMenu: View {
                 .font(.system(size: 15, weight: .light))
                 .foregroundColor(Theme.secondaryText)
                 .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
-                .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.surfaceLowest))
+                .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.card))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.border, lineWidth: 1))
         }
         .menuStyle(.button)
@@ -236,26 +235,6 @@ struct CreateMenu: View {
         .fixedSize()
         .focusable(false)
         .help("New agent, quest or workspace")
-    }
-}
-
-struct ThemeToggleButton: View {
-    @ObservedObject private var settings = AppSettings.shared
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.2)) { settings.toggleAppearance() }
-        } label: {
-            Image(systemName: colorScheme == .dark ? "sun.max" : "moon")
-                .font(.system(size: 15))
-                .foregroundColor(Theme.secondaryText)
-                .frame(width: WorkspaceAvatarView.size, height: WorkspaceAvatarView.size)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .help(colorScheme == .dark ? "Switch to light" : "Switch to dark")
     }
 }
 
@@ -286,7 +265,7 @@ struct WorkspaceAvatarView: View {
                 Circle()
                     .fill(status.color)
                     .frame(width: 9, height: 9)
-                    .overlay(Circle().strokeBorder(Theme.surfaceLowest, lineWidth: 2))
+                    .overlay(Circle().strokeBorder(Theme.solid, lineWidth: 2))
                     .offset(x: 1, y: 1)
             }
         }

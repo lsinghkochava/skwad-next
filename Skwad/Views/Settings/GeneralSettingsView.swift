@@ -6,25 +6,8 @@ struct GeneralSettingsView: View {
   private let updater = UpdaterManager.shared.updater
   @State private var automaticallyChecksForUpdates: Bool = true
 
-  private var appearanceFooter: String {
-    AppearanceMode(rawValue: settings.appearanceMode)?.footerDescription ?? ""
-  }
-
   var body: some View {
     Form {
-      Section {
-        Picker("Appearance", selection: $settings.appearanceMode) {
-          ForEach(AppearanceMode.allCases, id: \.rawValue) { mode in
-            Text(mode.displayName).tag(mode.rawValue)
-          }
-        }
-      } header: {
-        Text("Appearance")
-      } footer: {
-        Text(appearanceFooter)
-          .foregroundColor(Theme.secondaryText)
-      }
-
       Section {
         Toggle("Restore agents on launch", isOn: $settings.restoreLayoutOnLaunch)
         Toggle("Keep running in menu bar when closed", isOn: $settings.keepInMenuBar)

@@ -1,43 +1,72 @@
 import SwiftUI
 
-/// Korus design tokens (korus client/vue/src/styles/variables.css), resolved per light/dark appearance.
-enum Theme {
-    private static func dynamic(light: String, dark: String, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
-        Color(nsColor: NSColor(name: nil, dynamicProvider: { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
-            return NSColor(Color(hex: isDark ? dark : light) ?? .gray).withAlphaComponent(isDark ? darkAlpha : lightAlpha)
-        }))
+/// The picked theme and its colours. Views that read a `Theme` token redraw when it changes.
+@Observable
+final class ThemeStore {
+    static let shared = ThemeStore()
+    static let paletteChanged = Notification.Name("themePaletteChanged")
+    private static let blueHourStep: TimeInterval = 120
+
+    var theme: AppTheme {
+        didSet {
+            UserDefaults.standard.set(theme.rawValue, forKey: AppTheme.key)
+            refresh()
+        }
+    }
+    private(set) var palette: Palette
+
+    static var minuteOfDay: Int {
+        let now = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        return (now.hour ?? 0) * 60 + (now.minute ?? 0)
     }
 
-    static let primary = dynamic(light: "#0B57D0", dark: "#8AB4F8")
-    static let onPrimary = dynamic(light: "#FFFFFF", dark: "#062E6F")
-    static let primaryContainer = dynamic(light: "#D3E3FD", dark: "#0842A0")
-    static let onPrimaryContainer = dynamic(light: "#041E49", dark: "#D3E3FD")
-    static let success = dynamic(light: "#079669", dark: "#5ED9A6")
-    static let warning = dynamic(light: "#D97708", dark: "#F2B35B")
-    static let error = dynamic(light: "#D5351F", dark: "#FF8A78")
+    private init() {
+        let theme = AppTheme.saved(in: .standard)
+        self.theme = theme
+        palette = theme.palette(minute: Self.minuteOfDay)
+        Timer.scheduledTimer(withTimeInterval: Self.blueHourStep, repeats: true) { [weak self] _ in
+            if self?.theme == .blueHour { self?.refresh() }
+        }
+    }
 
-    static let surface = dynamic(light: "#F8FAFD", dark: "#0E0F10")
-    static let surfaceLowest = dynamic(light: "#FFFFFF", dark: "#131314")
-    static let surfaceLow = dynamic(light: "#F0F4F9", dark: "#1E1F20")
-    static let surfaceBase = dynamic(light: "#E9EEF6", dark: "#282A2C")
-    static let surfaceHigh = dynamic(light: "#DDE3EA", dark: "#333537")
+    func refresh() {
+        let new = theme.palette(minute: Self.minuteOfDay)
+        applyAppearance(new)
+        guard new != palette else { return }
+        palette = new
+        NotificationCenter.default.post(name: Self.paletteChanged, object: nil)
+    }
 
-    static let primaryText = dynamic(light: "#1F1F1F", dark: "#E3E3E3")
-    static let secondaryText = dynamic(light: "#5E6166", dark: "#A8ABAF")
-    static let border = dynamic(light: "#E0E4EA", dark: "#2E3033")
-    static let borderStrong = dynamic(light: "#B8BFC8", dark: "#4A4D51")
+    private func applyAppearance(_ palette: Palette) {
+        // NSApp is missing in Xcode previews.
+        NSApp?.appearance = NSAppearance(named: palette.isLight ? .aqua : .darkAqua)
+    }
+}
 
-    static let shellSidebar = Color.clear
-    static let shellMain = surfaceLowest
+enum Theme {
+    private static var palette: Palette { ThemeStore.shared.palette }
 
-    /// Window backdrop: near-black (near-white in light mode) with a deep blue glow below center.
-    static let backdropBase = dynamic(light: "#F8FAFD", dark: "#060708", lightAlpha: 0.65, darkAlpha: 0.97)
-    static let backdropGlow = dynamic(light: "#8AB4F8", dark: "#1D2E80", lightAlpha: 0.85, darkAlpha: 0.95)
-    static let starColor = dynamic(light: "#4285F4", dark: "#FFFFFF", lightAlpha: 0.35, darkAlpha: 0.9)
+    static var primary: Color { Color(rgba: palette.accent) }
+    static var onPrimary: Color { palette.isLight ? .white : Color(rgba: palette.solid) }
+    static var primaryContainer: Color { primary.opacity(0.22) }
+    static var onPrimaryContainer: Color { primary }
+    static var success: Color { Color(rgba: palette.success) }
+    static var warning: Color { Color(rgba: palette.warning) }
+    static var error: Color { Color(rgba: palette.error) }
 
-    static let selectionBackground = dynamic(light: "#1F1F1F", dark: "#282A2C", lightAlpha: 0.08)
-    static let selectionBorder = Color.clear
+    static var primaryText: Color { Color(rgba: palette.text) }
+    static var secondaryText: Color { Color(rgba: palette.muted) }
+    static var border: Color { Color(rgba: palette.border) }
+    static var borderStrong: Color { Color(rgba: palette.faint) }
+
+    /// Cards let the window's light through. `solid` is a card nothing shows through; `surface` floats over other content.
+    static var card: Color { Color(rgba: palette.card) }
+    static var solid: Color { Color(rgba: palette.solid) }
+    static var surface: Color { Color(rgba: palette.surface) }
+
+    static var track: Color { Color(rgba: palette.track) }
+    static var hover: Color { Color(rgba: palette.hover) }
+    static var selectionBackground: Color { Color(rgba: palette.selected) }
 
     static let radiusSmall: CGFloat = 4
     static let radiusMedium: CGFloat = 6
@@ -49,37 +78,27 @@ enum Theme {
     static let unfocusedHeaderOpacity: Double = 0.7
 }
 
-/// Terminal palettes matched to the Korus surfaces; Skwad hands Ghostty the one for the current appearance.
-enum TerminalTheme {
-    struct Palette {
-        let background: String
-        let foreground: String
-        let cursor: String
-        let selection: String
-        let ansi: [String]
+extension Color {
+    /// 0xRRGGBBAA
+    init(rgba: UInt32) {
+        let channel = { (shift: UInt32) in Double((rgba >> shift) & 0xFF) / 255 }
+        self.init(.sRGB, red: channel(24), green: channel(16), blue: channel(8), opacity: channel(0))
     }
+}
 
-    static let light = Palette(
-        background: "#FFFFFF", foreground: "#1F1F1F", cursor: "#0B57D0", selection: "#D3E3FD",
-        ansi: ["#24292F", "#CF222E", "#116329", "#9A6700", "#0969DA", "#8250DF", "#1B7C83", "#6E7781",
-               "#57606A", "#A40E26", "#1A7F37", "#7D4E00", "#218BFF", "#A475F9", "#3192AA", "#8C959F"]
-    )
-
-    static let dark = Palette(
-        background: "#131314", foreground: "#E3E3E3", cursor: "#8AB4F8", selection: "#24396B",
-        ansi: ["#484F58", "#FF7B72", "#3FB950", "#D29922", "#58A6FF", "#BC8CFF", "#39C5CF", "#B1BAC4",
-               "#6E7681", "#FFA198", "#56D364", "#E3B341", "#79C0FF", "#D2A8FF", "#56D4DD", "#F0F6FC"]
-    )
-
+enum TerminalTheme {
+    /// Ghostty paints no background of its own, so the card under it shows; `background` still drives its contrast.
     static func ghosttyThemeFile(_ palette: Palette) -> String {
+        let hex = { (rgba: UInt32) in String(format: "#%06X", rgba >> 8) }
         var lines = [
-            "background = \(palette.background)",
-            "foreground = \(palette.foreground)",
-            "cursor-color = \(palette.cursor)",
-            "selection-background = \(palette.selection)",
-            "selection-foreground = \(palette.foreground)",
+            "background = \(hex(palette.solid))",
+            "background-opacity = 0",
+            "foreground = \(hex(palette.text))",
+            "cursor-color = \(hex(palette.accent))",
+            "selection-background = \(hex(Palette.mix(palette.solid, palette.accent, 0.3)))",
+            "selection-foreground = \(hex(palette.text))",
         ]
-        lines += palette.ansi.enumerated().map { "palette = \($0.offset)=\($0.element)" }
+        lines += palette.ansi.enumerated().map { "palette = \($0.offset)=\(hex($0.element))" }
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -92,61 +111,46 @@ enum TerminalTheme {
     }
 }
 
-/// Window backdrop: near-black with a deep blue glow, over the behind-window blur, with a twinkling star field.
-struct GlassBackdrop: View {
-    /// Horizontal glow center in points from the leading edge; nil centers it on the window.
-    var glowCenterX: CGFloat?
+/// The window colour with the theme's picture on it, or its light: from the left to half way, and faintly from the bottom.
+struct ThemeLight: View {
+    let theme: AppTheme
+    let palette: Palette
+    let solid: Bool
 
     var body: some View {
+        let light = Color(rgba: palette.light)
         GeometryReader { geo in
-            ZStack {
-                BehindWindowBlur()
-                Theme.backdropBase
-                EllipticalGradient(colors: [Theme.backdropGlow, Theme.backdropGlow.opacity(0.35), .clear],
-                                   center: UnitPoint(x: glowCenterX.map { $0 / max(geo.size.width, 1) } ?? 0.55, y: 0.55),
-                                   startRadiusFraction: 0, endRadiusFraction: 0.7)
-                StarField()
-            }
-        }
-        .ignoresSafeArea()
-    }
-}
-
-/// Seeded stars (stable across launches) that twinkle; static when Reduce Motion is on.
-struct StarField: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    struct Star {
-        let x, y, size, phase, speed: Double
-    }
-
-    static let stars: [Star] = {
-        var seed: UInt64 = 0x5EED_5CAD
-        func next() -> Double {
-            seed = seed &* 6364136223846793005 &+ 1442695040888963407
-            return Double(seed >> 11) / Double(1 << 53)
-        }
-        // The first 7 draws were the big sparkles; skipping them keeps every dot where it was.
-        return (0..<170).compactMap { index in
-            let star = Star(x: next(), y: next(), size: index < 7 ? 5 + next() * 6 : 0.5 + next() * 1.4,
-                            phase: next() * .pi * 2, speed: 0.4 + next() * 1.2)
-            return index < 7 ? nil : star
-        }
-    }()
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: reduceMotion)) { context in
-            let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-            Canvas { canvas, size in
-                for star in Self.stars {
-                    let twinkle = 0.55 + 0.45 * sin(time * star.speed + star.phase)
-                    let center = CGPoint(x: star.x * size.width, y: star.y * size.height)
-                    canvas.opacity = 0.25 + 0.6 * twinkle
-                    canvas.fill(Path(ellipseIn: CGRect(x: center.x - star.size / 2, y: center.y - star.size / 2, width: star.size, height: star.size)), with: .color(Theme.starColor))
-                }
+            Color(rgba: solid ? palette.background | 0xFF : palette.background)
+            if let scene = theme.scene {
+                Image(scene).resizable().scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+            } else {
+                LinearGradient(colors: [light, light.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: geo.size.width * 0.5)
+                LinearGradient(colors: [light.opacity(0.3), light.opacity(0)], startPoint: .bottom, endPoint: .top)
+                    .frame(height: geo.size.height * 0.6)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Window backdrop. In full screen nothing is behind the window, so it turns solid there.
+struct ThemeBackdrop: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var fullScreen = false
+
+    var body: some View {
+        let solid = reduceTransparency || fullScreen
+        ZStack {
+            if !solid { BehindWindowBlur() }
+            ThemeLight(theme: ThemeStore.shared.theme, palette: ThemeStore.shared.palette, solid: solid)
+        }
+        .ignoresSafeArea()
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in fullScreen = true }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in fullScreen = false }
     }
 }
 
@@ -163,11 +167,32 @@ private struct BehindWindowBlur: NSViewRepresentable {
 }
 
 extension View {
-    /// The rounded, hairline-bordered surface panes float on over the glass backdrop.
-    func floatingCard() -> some View {
+    /// The rounded, hairline-bordered card that rests on the window's backdrop.
+    func floatingCard(fill: Color? = nil) -> some View {
         self
+            .background(fill ?? Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
-            .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
     }
+
+    func themedSheet() -> some View {
+        tint(Theme.primary).scrollContentBackground(.hidden).presentationBackground(Theme.surface)
+    }
+}
+
+/// Bordered prominent, with text that stays readable on the pale accents of the dark themes.
+/// macOS ignores a text colour set on the button, so it goes on the label.
+struct ProminentButtonStyle: PrimitiveButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.foregroundStyle(isEnabled ? Theme.onPrimary : Theme.secondaryText)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == ProminentButtonStyle {
+    static var themedProminent: ProminentButtonStyle { ProminentButtonStyle() }
 }

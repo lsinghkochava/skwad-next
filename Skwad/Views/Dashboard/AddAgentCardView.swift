@@ -20,7 +20,7 @@ struct AddAgentCardView: View {
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
-                .fill(Theme.surfaceLowest.opacity(isHovered ? 0.7 : 0.4))
+                .fill(isHovered ? Theme.hover : Color.clear)
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)

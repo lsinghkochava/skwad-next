@@ -78,6 +78,7 @@ struct NewWorktreeSheet: View {
             .formStyle(.grouped)
         }
         .frame(width: 450, height: 260)
+        .themedSheet()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {

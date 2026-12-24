@@ -95,7 +95,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             if self.mainWindow == nil {
                 self.mainWindow = window
                 Self.moveOnScreenIfNeeded(window)
-                // Lets GlassBackdrop's behind-window blur reach the desktop.
+                // Lets ThemeBackdrop's behind-window blur reach the desktop.
                 window.isOpaque = false
                 window.backgroundColor = .clear
             }

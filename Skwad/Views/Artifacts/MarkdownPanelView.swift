@@ -33,7 +33,7 @@ struct MarkdownPanelView: View {
     @FocusState private var isCommentFocused: Bool
 
     private var backgroundColor: Color {
-        settings.effectiveBackgroundColor
+        Theme.solid
     }
 
     private var fileName: String {
@@ -130,7 +130,7 @@ struct MarkdownPanelView: View {
                 .padding(6)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(Theme.surfaceLow)
+                        .fill(Theme.track)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
@@ -166,7 +166,7 @@ struct MarkdownPanelView: View {
                 Button("Comment") {
                     submitComment()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .controlSize(.small)
                 .disabled(commentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -250,7 +250,7 @@ struct MarkdownPanelView: View {
                             Text("Approve")
                         }
                         .font(.caption)
-                        .foregroundColor(.primary)
+                        .foregroundColor(Theme.onPrimary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(Theme.success)
@@ -268,7 +268,7 @@ struct MarkdownPanelView: View {
                             Text("Review")
                         }
                         .font(.caption)
-                        .foregroundColor(.primary)
+                        .foregroundColor(Theme.onPrimary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(Theme.primary)
@@ -286,7 +286,7 @@ struct MarkdownPanelView: View {
                             Text("Submit Review")
                         }
                         .font(.caption)
-                        .foregroundColor(.primary)
+                        .foregroundColor(Theme.onPrimary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(Theme.success)
@@ -348,7 +348,7 @@ struct MarkdownPanelView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, isCollapsible ? 8 : 12)
-        .background(Theme.surfaceLow)
+        .background(Theme.track)
     }
 
     // MARK: - States

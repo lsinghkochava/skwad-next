@@ -51,48 +51,6 @@ final class SettingsViewHelpersTests: XCTestCase {
         XCTAssertEqual(ModifierKeyCode.name(for: 0), "Key 0")
     }
 
-    // MARK: - Appearance Footer (via AppearanceMode.footerDescription)
-
-    func testAutoModeFooter() {
-        XCTAssertTrue(AppearanceMode.auto.footerDescription.contains("Ghostty config"))
-    }
-
-    func testSystemModeFooter() {
-        XCTAssertTrue(AppearanceMode.system.footerDescription.contains("macOS system"))
-    }
-
-    func testLightModeFooter() {
-        XCTAssertTrue(AppearanceMode.light.footerDescription.contains("light"))
-    }
-
-    func testDarkModeFooter() {
-        XCTAssertTrue(AppearanceMode.dark.footerDescription.contains("dark"))
-    }
-
-    // MARK: - Appearance Mode
-
-    func testAllAppearanceModeCasesHaveDisplayNames() {
-        for mode in AppearanceMode.allCases {
-            XCTAssertFalse(mode.displayName.isEmpty)
-        }
-    }
-
-    func testAutoDisplayNameIsAuto() {
-        XCTAssertEqual(AppearanceMode.auto.displayName, "Auto")
-    }
-
-    func testSystemDisplayNameIsSystem() {
-        XCTAssertEqual(AppearanceMode.system.displayName, "System")
-    }
-
-    func testLightDisplayNameIsLight() {
-        XCTAssertEqual(AppearanceMode.light.displayName, "Light")
-    }
-
-    func testDarkDisplayNameIsDark() {
-        XCTAssertEqual(AppearanceMode.dark.displayName, "Dark")
-    }
-
     // MARK: - Agent Command Options (via availableAgents)
 
     func testAvailableAgentsContainsClaude() {
@@ -151,12 +109,5 @@ final class SettingsViewHelpersTests: XCTestCase {
 
     func testServerURLFormatIsCorrect() {
         XCTAssertEqual(AppSettings.shared.mcpServerURL, "http://127.0.0.1:\(AppSettings.shared.mcpServerPort)/mcp")
-    }
-
-    func testThemeToggleFlipsExplicitModesAndResolvesAutoFromScreen() {
-        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "light", currentlyDark: false), "dark")
-        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "dark", currentlyDark: true), "light")
-        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "system", currentlyDark: true), "light")
-        XCTAssertEqual(AppSettings.toggledAppearanceMode(from: "auto", currentlyDark: false), "dark")
     }
 }

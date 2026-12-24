@@ -22,7 +22,7 @@ struct DiffView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.surfaceLow)
+        .background(Theme.track)
         .task(id: "\(diff.id)|\(colorScheme)") {
             highlighted = await DiffHighlighter.highlight(diff, dark: colorScheme == .dark)
         }

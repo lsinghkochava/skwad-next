@@ -81,7 +81,7 @@ struct FileFinderView: View {
                     }
                 }
             }
-            .background(Theme.surfaceLowest)
+            .background(Theme.surface)
             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
             .shadow(color: .black.opacity(0.16), radius: 28, y: 12)
@@ -329,7 +329,7 @@ private struct FileFinderPreview: View {
                     .frame(maxHeight: 450)
                 }
             }
-            .background(Theme.surfaceLowest)
+            .background(Theme.surface)
             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
             .shadow(color: .black.opacity(0.16), radius: 28, y: 12)

@@ -646,15 +646,49 @@ final class AppSettingsTests: XCTestCase {
         settings.personas = originalPersonas
     }
 
-    // MARK: - Terminal Theme
+    // MARK: - Themes
 
-    func testGhosttyThemeFileWritesColorsAndFullPalette() {
-        let file = TerminalTheme.ghosttyThemeFile(TerminalTheme.light)
-        XCTAssertTrue(file.contains("background = #FFFFFF\n"))
-        XCTAssertTrue(file.contains("foreground = #1F1F1F\n"))
-        XCTAssertTrue(file.contains("palette = 0=#24292F\n"))
-        XCTAssertTrue(file.contains("palette = 15=#8C959F\n"))
+    func testGhosttyThemeFileWritesTheThemesColorsAndSeeThroughBackground() {
+        let file = TerminalTheme.ghosttyThemeFile(AppTheme.midnight.fixedPalette)
+        XCTAssertTrue(file.contains("background = #0C0F1E\n"))
+        XCTAssertTrue(file.contains("background-opacity = 0\n"))
+        XCTAssertTrue(file.contains("foreground = #E2E6F6\n"))
+        XCTAssertTrue(file.contains("palette = 1=#FF6F91\n"))
+        XCTAssertTrue(file.contains("palette = 15=#E2E6F6\n"))
         XCTAssertEqual(file.components(separatedBy: "palette = ").count - 1, 16)
+    }
+
+    func testEveryThemeHasAFullPaletteAndItsScene() {
+        XCTAssertEqual(AppTheme.allCases.count, 25)
+        XCTAssertEqual(AppTheme.allCases.compactMap(\.scene).count, 14)
+        for theme in AppTheme.allCases {
+            XCTAssertEqual(theme.fixedPalette.ansi.count, 16, theme.title)
+            if let scene = theme.scene { XCTAssertNotNil(NSImage(named: scene), scene) }
+        }
+    }
+
+    func testBlueHourStartsEachPhaseOnItsThemeAndMixesBetween() {
+        let start = AppTheme.blueHour(at: 13 * 60)
+        XCTAssertEqual(start.from, .cobalt)
+        XCTAssertEqual(start.progress, 0)
+        let night = AppTheme.blueHour(at: 60)
+        XCTAssertEqual(night.from, .midnight)
+        XCTAssertEqual(night.progress, 210.0 / 450, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.blueHour.palette(minute: 13 * 60), AppTheme.cobalt.fixedPalette)
+        XCTAssertEqual(Palette.mix(0x00000000, 0xFF8040FF, 0.5), 0x80402080)
+    }
+
+    func testOldAppearanceSettingPicksTheFirstTheme() throws {
+        let name = "theme-migration-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertEqual(AppTheme.saved(in: defaults), .midnight)
+        defaults.set("light", forKey: "appearanceMode")
+        XCTAssertEqual(AppTheme.saved(in: defaults), .light)
+        defaults.set("system", forKey: "appearanceMode")
+        XCTAssertEqual(AppTheme.saved(in: defaults), .midnight)
+        defaults.set("blueHour", forKey: AppTheme.key)
+        XCTAssertEqual(AppTheme.saved(in: defaults), .blueHour)
     }
 
     func testUserGhosttyColorsWinOverSkwadThemes() {

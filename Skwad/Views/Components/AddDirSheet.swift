@@ -130,6 +130,7 @@ struct AddDirSheet: View {
             .formStyle(.grouped)
         }
         .frame(width: 450, height: selectedRepo != nil ? 300 : 260)
+        .themedSheet()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {

@@ -189,7 +189,7 @@ struct AgentFullHeader: View {
                     .lineLimit(1)
                     .padding(.horizontal, 10)
                     .frame(height: 26)
-                    .background(RoundedRectangle(cornerRadius: Theme.radiusMedium).fill(Theme.surfaceLowest))
+                    .background(RoundedRectangle(cornerRadius: Theme.radiusMedium).fill(Theme.track))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radiusMedium).strokeBorder(Theme.border, lineWidth: 1))
                     .help("Show changes")
                 }
@@ -203,7 +203,6 @@ struct AgentFullHeader: View {
         .padding(.horizontal, 16)
         .frame(height: 50)
         .frame(maxWidth: .infinity)
-        .background(Theme.shellMain)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Theme.border).frame(height: 1)
         }
@@ -322,7 +321,6 @@ struct AgentCompactHeader: View {
         .padding(.trailing, 16)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .background(Theme.shellMain)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Theme.border).frame(height: 1)
         }

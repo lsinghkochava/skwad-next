@@ -58,7 +58,7 @@ extension Ghostty {
         /// Track active surfaces for config propagation
         private var activeSurfaces: [Ghostty.SurfaceReference] = []
 
-        private var appearanceObservation: NSKeyValueObservation?
+        private var paletteObserver: NSObjectProtocol?
 
         // MARK: - Initialization
 
@@ -116,9 +116,8 @@ extension Ghostty {
             self.app = app
             self.readiness = .ready
 
-            // Skwad picks the terminal palette itself, so re-apply the config when the app appearance flips.
-            appearanceObservation = NSApp?.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
-                DispatchQueue.main.async { self?.reloadConfig() }
+            paletteObserver = NotificationCenter.default.addObserver(forName: ThemeStore.paletteChanged, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reloadConfig() }
             }
 
             Ghostty.logger.info("[skwad][ghostty] Ghostty app initialized successfully")
@@ -226,7 +225,7 @@ extension Ghostty {
             let overridesPath = (tempDir as NSString).appendingPathComponent("skwad-ghostty-overrides")
 
             let userConfig = (try? String(contentsOfFile: userConfigPath, encoding: .utf8)) ?? ""
-            let themeLine = TerminalTheme.userConfigSetsColors(userConfig) ? "" : Self.writeSkwadThemes(in: tempDir)
+            let themeLine = TerminalTheme.userConfigSetsColors(userConfig) ? "" : Self.writeSkwadTheme(in: tempDir)
 
             let overridesContent = """
             # Skwad overrides (loaded after user config)
@@ -253,14 +252,13 @@ extension Ghostty {
             }
         }
 
-        private static func writeSkwadThemes(in directory: String) -> String {
-            let isDark = NSApp?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let path = (directory as NSString).appendingPathComponent(isDark ? "skwad-theme-dark" : "skwad-theme-light")
+        private static func writeSkwadTheme(in directory: String) -> String {
+            let path = (directory as NSString).appendingPathComponent("skwad-theme")
             do {
-                try TerminalTheme.ghosttyThemeFile(isDark ? TerminalTheme.dark : TerminalTheme.light).write(toFile: path, atomically: true, encoding: .utf8)
+                try TerminalTheme.ghosttyThemeFile(ThemeStore.shared.palette).write(toFile: path, atomically: true, encoding: .utf8)
                 return "theme = \(path)"
             } catch {
-                Ghostty.logger.warning("Failed to write Skwad terminal themes: \(error)")
+                Ghostty.logger.warning("Failed to write Skwad terminal theme: \(error)")
                 return ""
             }
         }
