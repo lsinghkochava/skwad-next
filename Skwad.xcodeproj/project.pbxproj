@@ -105,6 +105,8 @@
 		F8001009 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = F8002001 /* SwiftTerm */; };
 		F8001010 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8000009 /* AppSettings.swift */; };
 		F8001011 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000A /* SettingsView.swift */; };
+		AT100001 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AT000001 /* AppTheme.swift */; };
+		AT100002 /* Palettes.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = AT000002 /* Palettes.generated.swift */; };
 		F8001012 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000B /* Theme.swift */; };
 		F8001013 /* AvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000C /* AvatarView.swift */; };
 		F8001014 /* GhosttyHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F800000D /* GhosttyHostView.swift */; };
@@ -334,6 +336,8 @@
 		F8000008 /* AgentTerminalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentTerminalView.swift; sourceTree = "<group>"; };
 		F8000009 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		F800000A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AT000001 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		AT000002 /* Palettes.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palettes.generated.swift; sourceTree = "<group>"; };
 		F800000B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		F800000C /* AvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarView.swift; sourceTree = "<group>"; };
 		F800000D /* GhosttyHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyHostView.swift; sourceTree = "<group>"; };
@@ -620,6 +624,8 @@
 				8D6B97272F2E316A00CE877E /* AppDelegate.swift */,
 				8D3ED4EC2F344CB70023AA53 /* MenuBarManager.swift */,
 				F8000001 /* SkwadApp.swift */,
+				AT000001 /* AppTheme.swift */,
+				AT000002 /* Palettes.generated.swift */,
 				F800000B /* Theme.swift */,
 			);
 			path = Skwad;
@@ -1209,6 +1215,8 @@
 				8D334BC82F35104700FB0E95 /* AgentContextMenu.swift in Sources */,
 				8DBD635E2F47B3480049E5DC /* AutopilotService.swift in Sources */,
 				8D7622B42F2C67CE006B6280 /* MCPSessionManager.swift in Sources */,
+				AT100001 /* AppTheme.swift in Sources */,
+				AT100002 /* Palettes.generated.swift in Sources */,
 				F8001012 /* Theme.swift in Sources */,
 				8DCB8BDC2F5DE27800A090B9 /* AgentCardView.swift in Sources */,
 				1134B5E8E9BC4C38B8AC8D37 /* DashboardAgentGrid.swift in Sources */,
